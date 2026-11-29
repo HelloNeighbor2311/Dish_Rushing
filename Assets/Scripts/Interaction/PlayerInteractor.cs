@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 public class PlayerInteractor : MonoBehaviour
 {
@@ -54,6 +55,15 @@ public class PlayerInteractor : MonoBehaviour
         if (carriedDishVisual != null)
         {
             carriedDishRenderer = carriedDishVisual.GetComponent<SpriteRenderer>();
+            if (carriedDishRenderer != null)
+            {
+                // Sort the carried stack against the tilemap independently of the player's feet.
+                if (!carriedDishVisual.TryGetComponent(out SortingGroup dishGroup))
+                    dishGroup = carriedDishVisual.AddComponent<SortingGroup>();
+                dishGroup.sortingLayerID = carriedDishRenderer.sortingLayerID;
+                dishGroup.sortingOrder = carriedDishRenderer.sortingOrder;
+                dishGroup.sortAtRoot = true;
+            }
             carryPosition = carriedDishVisual.transform.localPosition;
             carriedDishAnimator = carriedDishVisual.GetComponent<Animator>();
             if (carriedDishAnimator != null) carriedDishAnimator.enabled = false;
