@@ -45,7 +45,9 @@ public sealed class TutorialController : MonoBehaviour
     private bool hooked;
     private Coroutine pendingRemark;
 
-    public bool IsRunning => steps != null && steps.Current != TutorialStep.Done;
+    private TutorialBook book;
+    public bool IsReadingBook => book != null;
+    public bool IsRunning => IsReadingBook || (steps != null && steps.Current != TutorialStep.Done);
 
     private void Awake()
     {
@@ -62,8 +64,8 @@ public sealed class TutorialController : MonoBehaviour
         owner.ReplayTutorialRequested += Replay;
         if (!holdingShift) return;
         owner.Silenced = true;
-        if (intro != null) IntroPlayer.Play(intro, Begin);
-        else Begin();
+        if (intro != null) IntroPlayer.Play(intro, OpenBook);
+        else OpenBook();
     }
 
     private void OnDestroy()
@@ -93,8 +95,22 @@ public sealed class TutorialController : MonoBehaviour
     private void Replay()
     {
         if (IsRunning) return;
-        TutorialProgress.Reset();
-        Begin(); // the shift keeps running: only the first tutorial holds it
+        OpenBook(); // the shift keeps running: only the first tutorial holds it
+    }
+
+    private void OpenBook()
+    {
+        if (IsRunning) return;
+        owner.Silenced = true;
+        book = TutorialBook.Open(holdingShift, () =>
+        {
+            book = null;
+            Begin();
+        }, () =>
+        {
+            book = null;
+            FinishOrientation();
+        });
     }
 
     // ---------- Steps ----------
@@ -147,7 +163,7 @@ public sealed class TutorialController : MonoBehaviour
 
     private void Update()
     {
-        if (!IsRunning) return;
+        if (steps == null || steps.Current == TutorialStep.Done) return;
         hud.SetWashingLayout(DishWashingMode.IsOpen);
         TrackIdle();
 
@@ -277,11 +293,16 @@ public sealed class TutorialController : MonoBehaviour
         pointer.Clear();
         if (hud != null) hud.Hide();
         Unhook();
-        owner.Silenced = false;
         startShiftPending = false;
         tutorialDish = null;
-        TutorialProgress.MarkDone();
+        FinishOrientation();
+    }
+
+    private void FinishOrientation()
+    {
+        owner.Silenced = false;
         if (!holdingShift) return;
+        TutorialProgress.MarkDone();
         holdingShift = false;
         timer.Release();
         bowlSpawn.Release();

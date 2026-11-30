@@ -5,6 +5,7 @@ using UnityEngine;
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
+    private TutorialController tutorial;
 
     [SerializeField] private int cleanReward = 5;
     [SerializeField] private int dirtyPenalty = 3;
@@ -28,6 +29,7 @@ public class GameManager : MonoBehaviour
     }
     private void Start()
     {
+        tutorial = FindFirstObjectByType<TutorialController>();
         GameInput.instance.PausePressed += OnPausePressed;
     }
 
@@ -42,7 +44,7 @@ public class GameManager : MonoBehaviour
 
     private void OnPausePressed()
     {
-        if (DialogueBox.IsOpen) return;
+        if (DialogueBox.IsOpen || (tutorial != null && tutorial.IsReadingBook)) return;
         PauseUnpauseGame();
     }
 
