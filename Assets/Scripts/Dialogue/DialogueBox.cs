@@ -27,6 +27,7 @@ public sealed class DialogueBox : MonoBehaviour
     private Action onFinished;
     private Action<int> onChosen;
     private bool choosing;
+    private bool allowChoiceDismissal;
     private bool wasUIMode;
 
     public static bool IsOpen => instance != null && instance.gameObject.activeSelf;
@@ -45,10 +46,11 @@ public sealed class DialogueBox : MonoBehaviour
         box.Begin(lines, onFinished, null, null);
     }
 
-    public static void ShowChoice(DialogueLine prompt, string[] options, Action<int> onChosen)
+    public static void ShowChoice(DialogueLine prompt, string[] options, Action<int> onChosen,
+        bool allowDismissal = false)
     {
         DialogueBox box = Get();
-        box.Begin(new[] { prompt }, null, options, onChosen);
+        box.Begin(new[] { prompt }, null, options, onChosen, allowDismissal);
     }
 
     /// <summary>Closes without calling any callback (used when the tutorial is skipped).</summary>
@@ -72,9 +74,10 @@ public sealed class DialogueBox : MonoBehaviour
         return instance;
     }
 
-    private void Begin(DialogueLine[] newLines, Action finished, string[] options, Action<int> chosen)
+    private void Begin(DialogueLine[] newLines, Action finished, string[] options, Action<int> chosen,
+        bool allowDismissal = false)
     {
-        if (!gameObject.activeSelf)
+        if (lines == null)
         {
             wasUIMode = InputModeManager.instance != null && InputModeManager.instance.IsUIMode;
             if (InputModeManager.instance != null) InputModeManager.instance.EnterUIMode();
@@ -83,6 +86,7 @@ public sealed class DialogueBox : MonoBehaviour
         onFinished = finished;
         onChosen = chosen;
         choosing = options != null && options.Length > 0;
+        allowChoiceDismissal = choosing && allowDismissal;
         cursor = new DialogueCursor(lines.Length, charsPerSecond);
         cursor.Open(Time.frameCount);
         for (int i = 0; i < choiceButtons.Length; i++)
@@ -118,7 +122,7 @@ public sealed class DialogueBox : MonoBehaviour
         if (lines == null) return;
         DialogueLine line = lines[cursor.Index];
         int length = line.text != null ? line.text.Length : 0;
-        if (choosing && cursor.VisibleChars(length) >= length) return; // a choice must be picked with a button
+        if (choosing && cursor.VisibleChars(length) >= length && !(allowChoiceDismissal && DismissPressed())) return;
         switch (cursor.Press(length, Time.frameCount))
         {
             case PressResult.Next:
@@ -161,6 +165,8 @@ public sealed class DialogueBox : MonoBehaviour
 
     private void Choose(int index)
     {
+        // E is also bound to UI Submit. Dismissing must take priority over a focused button.
+        if (allowChoiceDismissal && DismissPressed()) return;
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         Action<int> chosen = onChosen;
         End();
@@ -177,12 +183,17 @@ public sealed class DialogueBox : MonoBehaviour
         if (InputModeManager.instance != null && !wasUIMode) InputModeManager.instance.EnterGameplayMode();
     }
 
+    private static bool DismissPressed()
+    {
+        Keyboard keyboard = Keyboard.current;
+        return keyboard != null && (keyboard.eKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame);
+    }
+
     private static bool ContinuePressed()
     {
         Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
-        return (keyboard != null && (keyboard.eKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame ||
-                                     keyboard.enterKey.wasPressedThisFrame))
+        return DismissPressed() || (keyboard != null && keyboard.enterKey.wasPressedThisFrame)
                || (mouse != null && mouse.leftButton.wasPressedThisFrame);
     }
 }

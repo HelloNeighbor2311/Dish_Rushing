@@ -77,7 +77,7 @@ public sealed class OwnerNpc : MonoBehaviour, IInteractable
             ? dialogue.talkPrompts[UnityEngine.Random.Range(0, dialogue.talkPrompts.Length)]
             : "";
         DialogueLine prompt = dialogue.AsLines(new[] { question })[0];
-        DialogueBox.ShowChoice(prompt, dialogue.talkOptions, OnTalkChoice);
+        DialogueBox.ShowChoice(prompt, dialogue.talkOptions, OnTalkChoice, allowDismissal: true);
     }
 
     /// <summary>Shows a speech bubble right away, bypassing the remark cooldowns (used by the tutorial).</summary>

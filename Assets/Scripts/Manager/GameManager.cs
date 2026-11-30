@@ -42,6 +42,7 @@ public class GameManager : MonoBehaviour
 
     private void OnPausePressed()
     {
+        if (DialogueBox.IsOpen) return;
         PauseUnpauseGame();
     }
 
