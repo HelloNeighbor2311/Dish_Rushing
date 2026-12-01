@@ -16,6 +16,8 @@ public sealed class DishWashingMode : MonoBehaviour
     private Player movement;
     private PlayerInteractor interactor;
     private PlayerInput input;
+    private InputModeManager inputMode;
+    private bool wasUIMode;
     private bool movementWasEnabled, interactorWasEnabled, inputWasEnabled;
     private CursorLockMode previousLock;
     private bool previousCursorVisible;
@@ -45,10 +47,16 @@ public sealed class DishWashingMode : MonoBehaviour
         interactor = player;
         movement = player.GetComponent<Player>();
         input = player.GetComponent<PlayerInput>();
+        inputMode = InputModeManager.instance;
         movementWasEnabled = movement != null && movement.enabled;
         interactorWasEnabled = player.enabled;
         inputWasEnabled = input != null && input.enabled;
-        if (input != null) input.enabled = false;
+        if (inputMode != null)
+        {
+            wasUIMode = inputMode.IsUIMode;
+            inputMode.EnterUIMode();
+        }
+        else if (input != null) input.enabled = false;
         if (movement != null) movement.enabled = false;
         player.enabled = false;
         var body = player.GetComponent<Rigidbody2D>();
@@ -70,7 +78,11 @@ public sealed class DishWashingMode : MonoBehaviour
         if (view != null) view.Hide();
         if (movement != null) movement.enabled = movementWasEnabled;
         if (interactor != null) interactor.enabled = interactorWasEnabled;
-        if (input != null) input.enabled = inputWasEnabled;
+        if (inputMode != null)
+        {
+            if (!wasUIMode) inputMode.EnterGameplayMode();
+        }
+        else if (input != null) input.enabled = inputWasEnabled;
         Cursor.lockState = previousLock;
         Cursor.visible = previousCursorVisible;
     }

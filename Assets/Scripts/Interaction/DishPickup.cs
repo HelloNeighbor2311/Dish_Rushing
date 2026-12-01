@@ -23,11 +23,12 @@ public class DishPickup : MonoBehaviour, IInteractable
 
     public bool CanInteract(PlayerInteractor player)
     {
-        return player.CanCarry(bowlCount);
+        return !player.HasCleanBowls && player.CanCarry(bowlCount);
     }
 
     public void Interact(PlayerInteractor player)
     {
+        if (!CanInteract(player)) return;
         player.AddDish(this);
         // SetActive rather than Destroy: the collider must disappear this frame so the dish can't be taken twice.
         gameObject.SetActive(false);

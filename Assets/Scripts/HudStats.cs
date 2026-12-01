@@ -8,6 +8,7 @@ public class HudStats : MonoBehaviour
     [SerializeField] private TMP_Text moneyText;
     [SerializeField] private TMP_Text needWashingText;
     [SerializeField] private TMP_Text brokenBowlText;
+    [SerializeField] private TMP_Text deliveryText;
     [SerializeField] private Image staminaFill;
     [SerializeField] private TMP_Text staminaText;
     private Player player;
@@ -63,8 +64,10 @@ public class HudStats : MonoBehaviour
 
     private void Refresh()
     {
-        moneyText.text = GameManager.Instance.Money.ToString();
-        needWashingText.text = $"Cần Rửa: {GameManager.Instance.BowlsToWash}";
-        if (brokenBowlText != null) brokenBowlText.text = $"Bát Vỡ: {GameManager.Instance.BrokenBowls}";
+        var manager = GameManager.Instance;
+        moneyText.text = manager.Money.ToString();
+        needWashingText.text = $"Cần rửa: {manager.BowlsToWash}";
+        if (deliveryText != null) deliveryText.text = $"Chờ giao: {manager.PendingDelivery}  |  Đã giao: {manager.DeliveredBowls}";
+        if (brokenBowlText != null) brokenBowlText.text = $"Lỗi: {manager.TotalMistakes} (hỏng {manager.RejectedBowls}, vỡ {manager.BrokenBowls})";
     }
 }

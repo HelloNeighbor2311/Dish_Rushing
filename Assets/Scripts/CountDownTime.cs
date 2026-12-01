@@ -28,9 +28,13 @@ public class CountDownTime : MonoBehaviour
 
     public void Release() { held = false; }
 
-    void Start()
+    void Awake()
     {
         timeRemaining = totalTime;
+    }
+
+    void Start()
+    {
         UpdateTimerUI();
     }
 
@@ -47,7 +51,7 @@ public class CountDownTime : MonoBehaviour
 
             UpdateTimerUI();
         }
-        else
+        if (timeRemaining <= 0f)
         {
             isRunning = false;
             GameOver();

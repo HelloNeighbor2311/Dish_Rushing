@@ -24,11 +24,11 @@ public sealed class OwnerDialogueSO : ScriptableObject
     [TextArea] public string[] startShift;
     [Tooltip("One line per TutorialStep, in enum order (Welcome ... StartShift).")]
     [TextArea] public string[] stepObjectives;
-    [Tooltip("Said when steps Move, PickUp, Stamina, LoadWasher, Scrub begin (5 lines).")]
+    [Tooltip("Said when steps Move through Deliver begin (6 lines).")]
     [TextArea] public string[] stepIntro;
-    [Tooltip("Up to 3 nudges per step (Move ... Scrub) when the player stands still too long.")]
+    [Tooltip("Up to 3 nudges per step (Move through Deliver) when the player stands still too long.")]
     public StepLines[] stepIdle;
-    [Tooltip("Said when steps Move ... Scrub are done (5 lines). Scrub uses this for a clean bowl.")]
+    [Tooltip("Said when steps Move through Deliver are done (6 lines).")]
     [TextArea] public string[] stepCompleted;
     [TextArea] public string scrubDirtyReaction;
     [Tooltip("[0] = broke before picking up, [1] = broke on the way to the sink.")]

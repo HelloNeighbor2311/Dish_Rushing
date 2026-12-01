@@ -1,46 +1,25 @@
-# Chế độ rửa bát
+# Chế độ rửa và giao bát
 
-Phạm vi: nạp bát vào máy rửa, chà sạch từng bát bằng chuột, chấm độ sạch, cộng/trừ tiền và cập nhật HUD.
-Chưa có: thắng/thua, bát vỡ, thể lực, âm thanh, hình vẽ thật cho máy rửa trên bản đồ.
+Trong ca Regular, có **120 giây** để giao **10 bát** với tối đa **3 lỗi**. Lỗi tính theo số bát hỏng khi nộp cộng số bát vỡ khi bê. Lỗi thứ tư kết thúc ca.
 
-## Luật chơi
+1. Nhặt bát bẩn bằng **E**. Đứng cạnh bồn và nhấn **E** để nạp bát rồi mở màn rửa.
+2. Nhấn **Q** khi hết xà phòng. Một liều đủ cho hai bát. Bắt đầu chà một bát mới sẽ dùng một lượt nếu nét chà thực sự làm sạch vết bẩn. Có thể chà khi hết xà phòng, nhưng độ sạch chỉ lên tới 39%.
+3. Giữ chuột trái và kéo qua vết bẩn. Giữ chuột phải để tráng. Thả ở **1,00–1,20 giây** khi thấy và nghe tín hiệu để có cơ hội đạt hoàn hảo. Bát giữ lần tráng tốt nhất cho đến khi bạn chà sạch thêm vết bẩn.
+4. Nhấn **Space** để chấm đúng một chiếc. Thiếu xà phòng hoặc tráng dưới 1 giây khiến bát hỏng khi nộp. Bát còn hơn 60% bẩn cũng hỏng và bị trừ 3 tiền, số dư thấp nhất là 0. Từ 60% đến hơn 10% bẩn thì tiếp tục rửa. Từ 10% bẩn trở xuống là đạt chuẩn. Bát hết vết bẩn và được tráng đúng nhịp là hoàn hảo.
+5. Thoát màn rửa bằng **Esc** hoặc **Về quán**. Bồn tự trở về quán khi cất đủ 4 bát sạch. Đứng cạnh bồn với tay trống và nhấn **F** để lấy từ 1 đến 4 bát đang chờ. Nếu thể lực từng cạn hẳn, nghỉ đến khi hồi trên 20% rồi bê tiếp. Bát sạch có ánh xanh và dấu lấp lánh trên tay.
+6. Mang chồng sạch đến kệ và nhấn **E**. Mỗi chiếc còn nguyên tăng một lượt giao. Bát đạt chuẩn trả **5 tiền**, bát hoàn hảo trả **7 tiền**. Đi chậm hoặc đứng lại nghỉ nếu thể lực thấp.
 
-- Mang bát đến máy rửa (ô xanh trong khu bếp) và nhấn E: toàn bộ bát đang cầm vào máy, màn hình rửa mở ra.
-- Máy trống và tay không thì không mở được màn hình rửa.
-- Giữ chuột trái và di trên đĩa để xoá vết bẩn; miếng bọt biển hiện theo chuột. Chuột đứng yên không làm sạch thêm.
-- Sạch 100% thì bát tự hoàn thành. Bấm XONG hoặc Space để nộp sớm: từ 90% là sạch (+5 tiền), dưới 90% là bẩn (−3 tiền). Bát nộp rồi luôn tính là đã rửa. Tiền không xuống dưới 0.
-- Esc hoặc nút VỀ QUÁN đóng màn hình. Bát đang chà giữ nguyên vết bẩn; nhấn E ở máy để chà tiếp. Đóng màn hình không bao giờ tính là rửa xong.
-- Hết bát trong máy thì màn hình tự đóng sau khoảng 0.8 giây.
-- Đồng hồ ca vẫn chạy trong lúc rửa (Time.timeScale không đổi).
-- "Cần Rửa" trên HUD là số bát đã sinh ra mà chưa rửa xong (trên bàn, đang cầm, trong máy).
+Khi mở lại bồn, bát đang rửa giữ vết bẩn, xà phòng đã dùng và kết quả tráng trước đó. Chà sạch thêm làm mất trạng thái đã tráng. Đồng hồ ca vẫn chạy trong màn rửa. Chỉ tiêu và tiền thưởng chỉ tăng lúc giao. HUD đếm cả bát sạch tại bồn và trên tay vào số chờ giao.
 
-## Cấu trúc
+Ca chính thức bắt đầu với 0 tiền, 0 bát đã giao và 0 lỗi sau hướng dẫn lần đầu. Bát còn trong quán tiếp tục được tính vào số cần rửa hoặc chờ giao. Học lại giữa ca giữ nguyên điểm.
 
-| File | Vai trò |
-|---|---|
-| `Assets/Scripts/Washing/DirtMask.cs` | Vết bẩn của một bát: lưới 128×128, sinh vết, xoá theo nét chà, tính % sạch. C# thuần, không cần Play Mode. |
-| `Assets/Scripts/Washing/DishWashingView.cs` | Màn hình rửa: đọc chuột, vẽ vết bẩn, thanh tiến độ, nút XONG / VỀ QUÁN. |
-| `Assets/Resources/DishWashingUI.prefab` | Giao diện uGUI của màn hình rửa, chỉnh được trong Editor. Được nạp bằng `Resources.Load` khi mở lần đầu. Mọi thứ nằm trong khung `Screen` 1280×720 (tỉ lệ 16:9, phần thừa của màn hình được tô tối). |
-| `Assets/Textures/Washing/*.png` | Art pixel của màn hình rửa: nền bồn rửa 320×180 (hiển thị ×4), đĩa 72×72, miếng bọt biển, nút và khung thanh tiến độ. Import: Point, không nén. |
-| `Assets/Scripts/DishWashingMode.cs` | Mở/đóng màn hình, khoá Player, PlayerInteractor và PlayerInput trong lúc rửa. |
-| `Assets/Scripts/Interaction/Dishwasher.cs` | Hàng đợi bát bẩn (`DirtyBowls`), bát đang chà (`CurrentMask`), chấm điểm (`FinishCurrentBowl`). |
-| `Assets/Scripts/Manager/GameManager.cs` | Tiền (`Money`) và số bát cần rửa (`BowlsToWash`), event `Changed`. |
-| `Assets/Scripts/HudStats.cs` | Cập nhật `MoneyTXT` và `NeedWashingTXT` (gắn trên `GameUI`). |
+## Mã và cấu hình
 
-## Chỉnh thông số (Inspector)
+- `Dishwasher` giữ hàng bát bẩn, chồng sạch, xà phòng và trạng thái bát hiện tại. `BowlWash` chấm chất lượng. `DirtMask` giữ dữ liệu vết bẩn.
+- `DishWashingView` nhận Q, chuột và Space, đồng thời cập nhật thanh tráng, mức xà phòng và phản hồi. UI nằm ở `Assets/Resources/DishWashingUI.prefab`.
+- `PlayerInteractor` xử lý F gần bồn và E ở kệ qua map Player. `CleanDishShelf` nhận chồng bát sạch. Cả hai điểm tương tác dùng collider chân và bán kính mặc định 1,2.
+- `GameManager` quản lý bộ đếm và tiền. `HudStats` và `GameOverUI` đọc cùng dữ liệu. Kệ, HUD và chỉ tiêu được gắn trong `Assets/Scenes/GamePlay.unity`.
 
-- `Dishwasher`: `bowlCapacity` (30), `passRatio` (0.9), `dirtSpots` (4 vết mỗi bát).
-- `GameManager`: `cleanReward` (5), `dirtyPenalty` (3).
-- `DishWashingUI.prefab` → `DishWashingView`: `brushRadius`, `brushStrength`, `brushSpacing` (tính theo ô lưới 128), màu vết bẩn và màu thanh tiến độ.
+## Kiểm tra trong Unity
 
-## Kiểm tra đã thực hiện
-
-Trong Play Mode trên Unity 6000.3.13f1, Console không có lỗi:
-
-- Logic vết bẩn: cùng seed ra cùng vết, vết luôn nằm trong lòng đĩa, chuột đứng yên không làm sạch thêm, kéo nhanh hay chậm cho cùng kết quả.
-- Nạp 4 bát, chà dở, đóng và mở lại: vẫn là bát cũ với vết bẩn cũ.
-- Sạch hết: tự hoàn thành, +5, sang bát kế. Nộp bát chưa chà: −3. Bấm XONG hai lần trong một frame chỉ tính một bát.
-- Hết bát: màn hình tự đóng, nhân vật điều khiển lại được.
-- Máy đầy: không nhận thêm bát; máy trống và tay không: không mở.
-
-Chưa kiểm tra bằng chuột thật: việc chà được giả lập bằng cách gọi thẳng logic vết bẩn. Cần chơi thử để chắc vị trí chuột khớp với vết bẩn trên đĩa.
+Chạy `BowlWashTests`, `GameplayEventsTests`, `DishWashingPlayTests` và `TutorialStepsTests` trong Test Runner. Mở Game View để thử thời điểm thả vòi, chuyển chồng bằng F/E và đối chiếu bảng kết quả. Xem các tình huống chi tiết trong [kế hoạch hai phiên](docs/superpowers/plans/2026-12-01-hoan-thien-hai-phien-rua-bat.md).
