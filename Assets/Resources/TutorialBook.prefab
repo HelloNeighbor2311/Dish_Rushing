@@ -2586,23 +2586,36 @@ MonoBehaviour:
       m\xE0n h\xECnh r\u1EEDa."
     cue: "E  \xB7  \u0110\u1EB7t b\xE1t"
     illustration: {fileID: 21300000, guid: 1c11e0f44a358ed4c84e4bbfe766b478, type: 3}
-  - title: "Ch\xE0 s\u1EA1ch v\u1EBFt b\u1EA9n"
-    instruction: "Gi\u1EEF chu\u1ED9t tr\xE1i v\xE0 di mi\u1EBFng b\u1ECDt bi\u1EC3n
-      qua v\u1EBFt b\u1EA9n. B\xE1t s\u1EA1ch ho\xE0n to\xE0n s\u1EBD t\u1EF1 n\u1ED9p.
-      B\u1EA1n c\u0169ng c\xF3 th\u1EC3 nh\u1EA5n Xong \u0111\u1EC3 n\u1ED9p s\u1EDBm."
-    cue: "Gi\u1EEF chu\u1ED9t tr\xE1i"
+  - title: "X\u1ECBt d\u1EA7u r\u1ED3i ch\xE0"
+    instruction: "Nh\u1EA5n Q \u0111\u1EC3 x\u1ECBt d\u1EA7u, m\u1ED9t l\u1EA7n \u0111\u1EE7
+      hai b\xE1t. Gi\u1EEF chu\u1ED9t tr\xE1i v\xE0 di b\u1ECDt bi\u1EC3n qua v\u1EBFt
+      b\u1EA9n. Ch\xE0 kh\xF4 v\u1EABn \u0111\u1EC3 l\u1EA1i d\u1EA7u m\u1EE1."
+    cue: "Q  \xB7  Chu\u1ED9t tr\xE1i"
     illustration: {fileID: 21300000, guid: a6cee467766d9ad4baf666fea5721e2b, type: 3}
+  - title: "Tr\xE1ng v\xE0 c\u1EA5t b\xE1t"
+    instruction: "Gi\u1EEF chu\u1ED9t ph\u1EA3i \xEDt nh\u1EA5t 1 gi\xE2y. B\xE1t
+      ch\xE0 s\u1EA1ch h\u1EBFt, th\u1EA3 v\xF2i \u1EDF 1,0\u20131,2 gi\xE2y s\u1EBD
+      \u0111\u01B0\u1EE3c th\u01B0\u1EDFng. Nh\u1EA5n Space \u0111\u1EC3 c\u1EA5t."
+    cue: "Chu\u1ED9t ph\u1EA3i  \xB7  Space"
+    illustration: {fileID: 21300000, guid: 1c11e0f44a358ed4c84e4bbfe766b478, type: 3}
+  - title: "Giao b\xE1t l\xEAn k\u1EC7"
+    instruction: "B\u1ED3n gi\u1EEF t\u1ED1i \u0111a 4 b\xE1t. Nh\u1EA5n F \u1EDF
+      m\xE0n r\u1EEDa \u0111\u1EC3 l\u1EA5y, \u0111i xu\u1ED1ng k\u1EC7 b\xE1t s\u1EA1ch
+      cu\u1ED1i b\u1EBFp r\u1ED3i nh\u1EA5n E. Giao l\xEAn k\u1EC7 m\u1EDBi \u0111\u01B0\u1EE3c
+      t\xEDnh ti\u1EC1n v\xE0 ch\u1EC9 ti\xEAu."
+    cue: "F l\u1EA5y b\xE1t  \xB7  E giao"
+    illustration: {fileID: -2724980517225569751, guid: da1c422a43f53094693a46c3774787a5, type: 3}
   - title: "Gi\u1EEF s\u1EE9c khi b\xEA b\xE1t"
     instruction: "B\xEA c\xE0ng nhi\u1EC1u b\xE1t, b\u1EA1n c\xE0ng \u0111i ch\u1EADm
       v\xE0 m\u1EA5t s\u1EE9c nhanh h\u01A1n. \u0110\u1EE9ng y\xEAn m\u1ED9t l\xFAc
       \u0111\u1EC3 thanh th\u1EC3 l\u1EF1c h\u1ED3i l\u1EA1i."
     cue: "\u0110\u1EE9ng y\xEAn \u0111\u1EC3 h\u1ED3i s\u1EE9c"
     illustration: {fileID: -8878624494578567007, guid: ab3c0db848c048947883413007de8033, type: 3}
-  - title: "Tr\xE1nh l\xE0m v\u1EE1 b\xE1t"
-    instruction: "Khi thanh th\u1EC3 l\u1EF1c g\u1EA7n c\u1EA1n, h\xE3y d\u1EEBng
-      ch\xE2n. N\u1EBFu ti\u1EBFp t\u1EE5c b\xEA b\xE1t \u0111\u1EBFn ki\u1EC7t s\u1EE9c,
-      b\u1EA1n c\xF3 th\u1EC3 l\xE0m r\u01A1i b\xE1t v\xE0 b\u1ECB tr\u1EEB ti\u1EC1n."
-    cue: "\u0110\u1EC3 \xFD thanh th\u1EC3 l\u1EF1c"
+  - title: "Tr\xE1nh h\u1ECFng v\xE0 v\u1EE1"
+    instruction: "N\u1ED9p khi c\xF2n h\u01A1n 60% b\u1EA9n t\xEDnh 1 b\xE1t h\u1ECFng.
+      B\xE1t r\u01A1i v\u1EE1 c\u0169ng t\xEDnh 1 l\u1ED7i m\u1ED7i chi\u1EBFc. \u0110\u1EE9ng
+      ngh\u1EC9 tr\u01B0\u1EDBc khi ki\u1EC7t s\u1EE9c."
+    cue: "Theo d\xF5i b\u1ED9 \u0111\u1EBFm l\u1ED7i"
     illustration: {fileID: -2282240637684677477, guid: b95ff8f6489b43f45ad104305dfb101a, type: 3}
   title: {fileID: 3137116676133947508}
   instruction: {fileID: 7725648592604181533}

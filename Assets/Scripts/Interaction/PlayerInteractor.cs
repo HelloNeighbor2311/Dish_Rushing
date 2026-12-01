@@ -29,6 +29,9 @@ public class PlayerInteractor : MonoBehaviour
     private InputAction interactAction;
     private Collider2D currentTarget;
     private Player movement;
+    private Dishwasher station;
+    private readonly List<bool> cleanStack = new List<bool>();
+    public int CleanBowls => cleanStack.Count;
 
     /// <summary>Raised after a dish stack was actually added to the player's hands.</summary>
     public event Action<DishPickup> DishPicked;
@@ -37,13 +40,15 @@ public class PlayerInteractor : MonoBehaviour
     public int CarriedBowls { get; private set; }
 
     public int MaxCarriedBowls => maxCarriedBowls;
-    public bool CanCarry(int bowls) => bowls > 0 && CarriedBowls + bowls <= maxCarriedBowls &&
+    public bool CanCarry(int bowls) => CleanBowls == 0 && bowls > 0 && CarriedBowls + bowls <= maxCarriedBowls &&
+        (station == null || CarriedBowls + bowls <= station.FreeDirtySlots) &&
         (movement == null || movement.CanLiftBowls);
 
     private void Awake()
     {
         feetCollider = GetComponent<CircleCollider2D>();
         movement = GetComponent<Player>();
+        station = FindFirstObjectByType<Dishwasher>();
         if (interactableLayer.value == 0)
             interactableLayer = LayerMask.GetMask("Interactable");
         var playerInput = GetComponent<PlayerInput>();
@@ -105,9 +110,17 @@ public class PlayerInteractor : MonoBehaviour
 
     public int BreakBowls()
     {
-        if (!HasDish) return 0;
+        if (CarriedBowls == 0) return 0;
 
         int brokenCount = UnityEngine.Random.Range(1, CarriedBowls + 1);
+        if (CleanBowls > 0)
+        {
+            cleanStack.RemoveRange(CleanBowls - brokenCount, brokenCount);
+            CarriedBowls -= brokenCount;
+            PlayBowlBreak();
+            if (GameManager.Instance != null) GameManager.Instance.BowlBroken(brokenCount, alreadyWashed: true);
+            return brokenCount;
+        }
         int remaining = brokenCount;
 
         for (int i = carriedDishes.Count - 1; i >= 0 && remaining > 0; i--)
@@ -132,6 +145,7 @@ public class PlayerInteractor : MonoBehaviour
         if (actualBrokenCount <= 0) return 0;
 
         PlayBowlBreak();
+        if (GameManager.Instance != null) GameManager.Instance.BowlBroken(actualBrokenCount);
         return actualBrokenCount;
     }
 
@@ -167,7 +181,9 @@ public class PlayerInteractor : MonoBehaviour
     }
     private void TryInteract()
     {
-        if (!isActiveAndEnabled || DishWashingMode.IsOpen || lastInteractionFrame == Time.frameCount) return;
+        if (!isActiveAndEnabled || Time.timeScale == 0 || DishWashingMode.IsOpen ||
+            (InputModeManager.instance != null && InputModeManager.instance.IsUIMode) ||
+            lastInteractionFrame == Time.frameCount) return;
         lastInteractionFrame = Time.frameCount;
         FindNearest(out IInteractable interactable);
         interactable?.Interact(this);
@@ -197,6 +213,28 @@ public class PlayerInteractor : MonoBehaviour
         DishPicked?.Invoke(dish);
     }
 
+    public bool TakeCleanBowl(bool perfect)
+    {
+        if (HasDish || CarriedBowls >= maxCarriedBowls || (movement != null && !movement.CanLiftBowls)) return false;
+        cleanStack.Add(perfect);
+        CarriedBowls++;
+        UpdateCarriedVisual();
+        return true;
+    }
+
+    public void DeliverCleanStack()
+    {
+        if (CleanBowls == 0 || GameManager.Instance == null) return;
+        int count = CleanBowls;
+        int perfect = 0;
+        foreach (bool bowlIsPerfect in cleanStack)
+            if (bowlIsPerfect) perfect++;
+        cleanStack.Clear();
+        CarriedBowls -= count;
+        UpdateCarriedVisual();
+        GameManager.Instance.DeliverBowls(count, perfect);
+    }
+
     // Returns the most recently picked-up dish, or null when empty-handed.
     public DishPickup RemoveDish()
     {
@@ -215,8 +253,8 @@ public class PlayerInteractor : MonoBehaviour
     private void UpdateCarriedVisual()
     {
         if (carriedDishVisual == null || playingBowlBreak) return;
-        carriedDishVisual.SetActive(HasDish);
-        if (!HasDish || carriedDishRenderer == null) return;
+        carriedDishVisual.SetActive(CarriedBowls > 0);
+        if (CarriedBowls == 0 || carriedDishRenderer == null) return;
 
         int spriteIndex = CarriedBowls - 1;
         if (BowlSpritesList == null || spriteIndex < 0 || spriteIndex >= BowlSpritesList.Count)
@@ -230,7 +268,7 @@ public class PlayerInteractor : MonoBehaviour
 
     private Collider2D FindNearest(out IInteractable nearest)
     {
-        Vector2 feet = (Vector2)transform.position + feetCollider.offset;
+        Vector2 feet = feetCollider.bounds.center;
         Physics2D.OverlapCircle(feet, interactRadius, filter, hits);
 
         Collider2D nearestCollider = null;

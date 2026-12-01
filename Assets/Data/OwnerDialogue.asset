@@ -25,9 +25,9 @@ MonoBehaviour:
   startShift:
   - "\u0110\u01B0\u1EE3c \u0111\u1EA5y, c\xF3 t\u1ED1 ch\u1EA5t! Ch\u1ECB nh\xECn
     ng\u01B0\u1EDDi \xEDt khi sai, tr\u1EEB con Linh."
-  - "Gi\u1EDD ch\u1ECB b\u1EADt \u0111\u1ED3ng h\u1ED3. R\u1EEDa h\u1EBFt b\xE1t
-    tr\u01B0\u1EDBc khi v\u1EC1 0. Kh\xE1ch \u0103n xong l\xE0 c\xF3 b\xE1t, nhanh
-    tay l\xEAn."
+  - "Gi\u1EDD ch\u1ECB b\u1EADt \u0111\u1ED3ng h\u1ED3. Giao \u0111\u1EE7 b\xE1t
+    s\u1EA1ch l\xEAn k\u1EC7 tr\u01B0\u1EDBc khi h\u1EBFt gi\u1EDD. Kh\xE1ch \u0103n
+    xong l\xE0 c\xF3 b\xE1t, nhanh tay l\xEAn."
   - "M\u1EC7t th\xEC \u0111\u1EE9ng y\xEAn l\u1EA5y s\u1EE9c. Esc \u0111\u1EC3 ngh\u1EC9\u2026
     nh\u01B0ng \u0111\u1EEBng ngh\u1EC9 l\xE2u, ch\u1ECB \u0111\u1EE9ng qu\u1EA7y
     nh\xECn th\u1EA5y h\u1EBFt."
@@ -41,7 +41,10 @@ MonoBehaviour:
   - "\u0110\u1EC3 \xFD thanh th\u1EC3 l\u1EF1c: b\xEA nhi\u1EC1u l\xE0 m\u1EC7t,
     m\u1EC7t qu\xE1 l\xE0 XO\u1EA2NG"
   - "Mang b\xE1t v\xE0o b\u1EBFp, nh\u1EA5n E \u1EDF b\u1ED3n r\u1EEDa"
-  - "Gi\u1EEF chu\u1ED9t tr\xE1i v\xE0 ch\xE0 cho \u0111\u0129a s\u1EA1ch b\xF3ng"
+  - "Q x\u1ECBt d\u1EA7u \xB7 Chu\u1ED9t tr\xE1i ch\xE0 \xB7 Gi\u1EEF v\xE0 th\u1EA3
+    chu\u1ED9t ph\u1EA3i \u0111\u1EC3 tr\xE1ng \xB7 Space c\u1EA5t b\xE1t"
+  - "Nh\u1EA5n F l\u1EA5y b\xE1t, mang \u0111\u1EBFn k\u1EC7 ph\xEDa d\u01B0\u1EDBi
+    b\u1EBFp r\u1ED3i nh\u1EA5n E \u0111\u1EC3 giao"
   - "Nghe d\u1EB7n d\xF2 l\u1EA7n cu\u1ED1i r\u1ED3i v\xE0o ca"
   stepIntro:
   - "\u0110i m\u1ED9t v\xF2ng cho quen ch\xE2n. WASD \u1EA5y. \u0110\u1EEBng h\u1ECFi
@@ -54,8 +57,9 @@ MonoBehaviour:
   - "Gi\u1EDD mang v\xE0o b\u1EBFp. B\u1ED3n r\u1EEDa \u1EDF cu\u1ED1i b\u1EBFp,
     c\u1EA1nh ch\u1ED7 ch\xFA T\u01B0 \u0111ang\u2026 \xE0 ch\xFA \u1EA5y ngh\u1EC9
     tr\u01B0a t\u1EEB s\xE1ng."
-  - "Gi\u1EEF chu\u1ED9t tr\xE1i r\u1ED3i ch\xE0. Ch\xE0 nh\u01B0 ch\xE0 n\u1ED7i
-    bu\u1ED3n \u1EA5y."
+  - "X\u1ECBt d\u1EA7u b\u1EB1ng Q, m\u1ED9t l\u1EA7n \u0111\u1EE7 hai chi\u1EBFc.
+    Ch\xE0 b\u1EB1ng chu\u1ED9t tr\xE1i r\u1ED3i gi\u1EEF chu\u1ED9t ph\u1EA3i tr\xE1ng.
+    Th\u1EA3 \u0111\xFAng l\xFAc nghe ti\u1EBFng ting nh\xE9!"
   stepIdle:
   - lines:
     - "Em \u0111\u1EE9ng \u0111\u1EA5y l\xE0m t\u01B0\u1EE3ng \xE0? Qu\xE1n ch\u1ECB
@@ -80,12 +84,12 @@ MonoBehaviour:
     - "H\u1ED3i tr\u1EBB ch\u1ECB ch\u1EA1y t\u1EEB qu\u1EA7y v\xE0o b\u1EBFp m\u1EA5t
       3 gi\xE2y. Em \u0111ang m\u1EA5t 3 ph\xFAt."
   - lines:
-    - "Gi\u1EEF chu\u1ED9t tr\xE1i r\u1ED3i di \u0111i em. Ch\xE0 nh\u01B0 ch\xE0
-      n\u1ED7i bu\u1ED3n \u1EA5y."
-    - "Ch\xE0 m\u1EA1nh l\xEAn, v\u1EBFt b\u1EA9n n\xE0y n\xF3 \u1EDF v\u1EDBi ch\u1ECB
-      t\u1EEB tr\u01B0a r\u1ED3i."
-    - "B\u1EA5m XONG l\xE0 n\u1ED9p. Nh\u01B0ng n\u1ED9p b\xE1t b\u1EA9n l\xE0 ch\u1ECB
-      tr\u1EEB ti\u1EC1n \u0111\u1EA5y nh\xE9."
+    - "Tr\xEAn mi\u1EBFng b\u1ECDt bi\u1EC3n c\xF2n d\u1EA7u kh\xF4ng em? Nh\u1EA5n
+      Q khi h\u1EBFt, r\u1ED3i ch\xE0 b\u1EB1ng chu\u1ED9t tr\xE1i."
+    - "Tr\xE1ng \xEDt nh\u1EA5t m\u1ED9t gi\xE2y. Ch\xE0 s\u1EA1ch h\u1EBFt r\u1ED3i
+      th\u1EA3 v\xF2i \u1EDF v\xF9ng v\xE0ng th\xEC ch\u1ECB th\u01B0\u1EDFng th\xEAm."
+    - "Space \u0111\u1EC3 c\u1EA5t b\xE1t. H\u01A1n 60% b\u1EA9n m\xE0 v\u1EABn n\u1ED9p
+      l\xE0 t\xEDnh m\u1ED9t b\xE1t h\u1ECFng \u0111\u1EA5y."
   stepCompleted:
   - "\u0110i \u0111\u1EE9ng ra d\xE1ng \u0111\u1EA5y. Ch\xE2n tay l\xE0nh l\u1EB7n,
     ch\u1ECB \u0111\u1EE1 ph\u1EA3i \u0111\xF3ng b\u1EA3o hi\u1EC3m."
@@ -119,18 +123,21 @@ MonoBehaviour:
     l\xE2u qu\xE1 th\xEC ch\u1ECB h\u1ED3i\u2026 c\xE1i l\u01B0\u01A1ng."
   - "B\xEA nhi\u1EC1u th\xEC \u0111i ch\u1EADm. Tham b\xE1t l\xE0 v\u1EE1 b\xE1t.
     V\u1EE1 b\xE1t l\xE0\u2026 em t\u1EF1 hi\u1EC3u."
-  - "Ch\xE0 s\u1EA1ch 100% l\xE0 t\u1EF1 xong, kh\u1ECFi b\u1EA5m. Ch\u1ECB th\xEDch
-    ng\u01B0\u1EDDi t\u1EF1 gi\xE1c."
+  - "B\xE1t c\u1EA5t trong b\u1ED3n ch\u01B0a c\xF3 ti\u1EC1n \u0111\xE2u. B\u1EA5m
+    F \u0111\u1EC3 l\u1EA5y, mang t\u1EDBi k\u1EC7 b\xE1t s\u1EA1ch r\u1ED3i nh\u1EA5n
+    E, ch\u1ECB m\u1EDBi t\xEDnh c\xF4ng."
   - "B\xE1t b\u1EA9n ch\u1ECB tr\u1EEB ti\u1EC1n. B\xE1t v\u1EE1 ch\u1ECB tr\u1EEB
     ti\u1EC1n. B\xE1t s\u1EA1ch\u2026 ch\u1ECB xem x\xE9t."
   - "B\u1ED3n r\u1EEDa nh\u1EADn h\u1EBFt b\xE1t em c\u1EA7m m\u1ED9t l\u1EA7n. \u0110i
     m\u1ED9t chuy\u1EBFn cho \u0111\xE1ng, x\u0103ng xe \u0111\u1EAFt l\u1EAFm."
   - "Kh\xE1ch \u0103n xong m\u1EDBi c\xF3 b\xE1t. \u0110\u1EEBng gi\u1EADt b\xE1t
     khi kh\xE1ch \u0111ang \u0103n, ch\u1ECB m\u1EA5t kh\xE1ch \u0111\u1EA5y."
-  - "Nh\xECn s\u1ED1 'C\u1EA7n R\u1EEDa' \u1EDF g\xF3c tr\xEAn. S\u1ED1 \u0111\xF3
-    b\u1EB1ng 0 l\xE0 ch\u1ECB vui. Ch\u1ECB vui th\xEC\u2026 v\u1EABn th\u1EBF th\xF4i."
-  - "Thanh th\u1EDDi gian v\u1EC1 0 m\xE0 c\xF2n b\xE1t l\xE0 ch\u1ECB bu\u1ED3n.
-    Ch\u1ECB bu\u1ED3n th\xEC c\u1EA3 qu\xE1n c\xF9ng bu\u1ED3n."
+  - "Nh\xECn s\u1ED1 \u0110\xE3 giao tr\xEAn g\xF3c m\xE0n h\xECnh. B\xE1t s\u1EA1ch
+    c\xF2n \u1EDF b\u1ED3n ho\u1EB7c tr\xEAn tay th\xEC em v\u1EABn ph\u1EA3i \u0111em
+    ra k\u1EC7."
+  - "H\u1EBFt gi\u1EDD m\xE0 s\u1ED1 \u0110\xE3 giao c\xF2n thi\u1EBFu l\xE0 ch\u1ECB
+    bu\u1ED3n. B\xE1t h\u1ECFng v\u1EDBi b\xE1t v\u1EE1 c\u1ED9ng chung, nh\u1EDB
+    \u0111\u1EA5y!"
   tipsEasterEgg: "Em h\u1ECFi nhi\u1EC1u th\u1EBF, \u0111\u1ECBnh m\u1EDF qu\xE1n
     c\u1EA1nh tranh v\u1EDBi ch\u1ECB \xE0?"
   replayAck: "L\u1EA1i qu\xEAn r\u1ED3i \xE0? Th\xF4i \u0111\u01B0\u1EE3c, ch\u1ECB

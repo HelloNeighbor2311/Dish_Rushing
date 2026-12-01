@@ -153,7 +153,12 @@ public sealed class TutorialController : MonoBehaviour
                 hadTutorialDish = SpawnTutorialDish();
                 break;
             case TutorialStep.LoadWasher:
+            case TutorialStep.Scrub:
                 pointer.Point(dishwasher.transform, arrowAboveWasher);
+                break;
+            case TutorialStep.Deliver:
+                var shelf = dishwasher.GetComponentInChildren<DishShelf>();
+                if (shelf != null) pointer.Point(shelf.transform, arrowAboveWasher);
                 break;
             case TutorialStep.StartShift:
                 startShiftPending = true;
@@ -197,6 +202,12 @@ public sealed class TutorialController : MonoBehaviour
                     tutorialDish = null;
                     pointer.Point(dishwasher.transform, arrowAboveWasher);
                 }
+                break;
+            case TutorialStep.Scrub:
+            case TutorialStep.Deliver:
+                if (!DishWashingMode.IsOpen && player.CleanBowls == 0 && dishwasher.ReadyCount == 0 &&
+                    (steps.Current == TutorialStep.Deliver || dishwasher.DirtyBowls == 0))
+                    steps.RetryBowl(dishwasher.DirtyBowls > 0);
                 break;
             case TutorialStep.StartShift:
                 if (startShiftPending && !DishWashingMode.IsOpen && !DialogueBox.IsOpen)
@@ -316,6 +327,7 @@ public sealed class TutorialController : MonoBehaviour
         player.DishPicked += OnDishPicked;
         dishwasher.DishLoaded += OnDishLoaded;
         if (GameManager.Instance != null) GameManager.Instance.BowlWashedEvent += OnBowlWashed;
+        if (GameManager.Instance != null) GameManager.Instance.DeliveryCompleted += OnDelivered;
     }
 
     private void Unhook()
@@ -325,14 +337,17 @@ public sealed class TutorialController : MonoBehaviour
         if (player != null) player.DishPicked -= OnDishPicked;
         if (dishwasher != null) dishwasher.DishLoaded -= OnDishLoaded;
         if (GameManager.Instance != null) GameManager.Instance.BowlWashedEvent -= OnBowlWashed;
+        if (GameManager.Instance != null) GameManager.Instance.DeliveryCompleted -= OnDelivered;
     }
 
     private void OnDishPicked(DishPickup dish) { steps.Signal(TutorialSignal.DishPicked); }
     private void OnDishLoaded() { steps.Signal(TutorialSignal.DishLoaded); }
+    private void OnDelivered() { steps.Signal(TutorialSignal.Delivered); }
 
     private void OnBowlWashed(bool clean)
     {
         lastBowlClean = clean;
-        steps.Signal(TutorialSignal.BowlWashed);
+        if (clean) steps.Signal(TutorialSignal.BowlWashed);
+        else if (steps.Current == TutorialStep.Scrub) Speak(dialogue.scrubDirtyReaction);
     }
 }

@@ -44,7 +44,7 @@ public class DialogueContentTests
     public void OwnerDialogue_AllLinesFit()
     {
         var d = AssetDatabase.LoadAssetAtPath<OwnerDialogueSO>("Assets/Data/OwnerDialogue.asset");
-        Assert.AreEqual(7, d.stepObjectives.Length);
+        Assert.AreEqual((int)TutorialStep.Done, d.stepObjectives.Length);
         Assert.AreEqual(8, d.tips.Length);
         Assert.AreEqual(5, d.stepIntro.Length);
         Assert.AreEqual(5, d.stepIdle.Length);

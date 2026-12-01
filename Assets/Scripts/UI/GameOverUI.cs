@@ -18,7 +18,8 @@ public sealed class GameOverUI : MonoBehaviour
     [SerializeField, Min(0)] private int allowedBrokenBowls = 3;
     [SerializeField] private CountDownTime shiftTimer;
 
-    private int cleanBowls;
+    public int DeliveryTarget => requiredCleanBowls;
+    public int LossLimit => allowedBrokenBowls;
     private bool isGameOver;
     private GameObject overlay;
     private TMP_FontAsset uiFont;
@@ -45,8 +46,8 @@ public sealed class GameOverUI : MonoBehaviour
         if (shiftTimer == null)
             shiftTimer = FindFirstObjectByType<CountDownTime>();
 
-        GameManager.Instance.BowlWashedEvent += OnBowlWashed;
-        GameManager.Instance.BowlBrokenEvent += OnBowlsBroken;
+        GameManager.Instance.DeliveryCompleted += OnDelivery;
+        GameManager.Instance.LossRecorded += OnLoss;
         if (shiftTimer != null)
             shiftTimer.Finished += OnTimeFinished;
         else
@@ -68,26 +69,23 @@ public sealed class GameOverUI : MonoBehaviour
         }
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.BowlWashedEvent -= OnBowlWashed;
-            GameManager.Instance.BowlBrokenEvent -= OnBowlsBroken;
+            GameManager.Instance.DeliveryCompleted -= OnDelivery;
+            GameManager.Instance.LossRecorded -= OnLoss;
         }
         if (shiftTimer != null)
             shiftTimer.Finished -= OnTimeFinished;
     }
 
-    private void OnBowlWashed(bool clean)
+    private void OnDelivery()
     {
-        if (isGameOver || !clean) return;
-
-        cleanBowls++;
-        if (cleanBowls >= requiredCleanBowls &&
-            GameManager.Instance.BrokenBowls <= allowedBrokenBowls)
+        if (!isGameOver && GameManager.Instance.Delivered >= requiredCleanBowls &&
+            GameManager.Instance.Losses <= allowedBrokenBowls)
             EndShift(true, FailureReason.None);
     }
 
-    private void OnBowlsBroken(int count)
+    private void OnLoss()
     {
-        if (!isGameOver && GameManager.Instance.BrokenBowls > allowedBrokenBowls)
+        if (!isGameOver && GameManager.Instance.Losses > allowedBrokenBowls)
             EndShift(false, FailureReason.TooManyBrokenBowls);
     }
 
@@ -95,10 +93,10 @@ public sealed class GameOverUI : MonoBehaviour
     {
         if (!isGameOver)
         {
-            bool won = cleanBowls >= requiredCleanBowls &&
-                       GameManager.Instance.BrokenBowls <= allowedBrokenBowls;
+            bool won = GameManager.Instance.Delivered >= requiredCleanBowls &&
+                       GameManager.Instance.Losses <= allowedBrokenBowls;
             FailureReason reason = won ? FailureReason.None :
-                GameManager.Instance.BrokenBowls > allowedBrokenBowls
+                GameManager.Instance.Losses > allowedBrokenBowls
                     ? FailureReason.TooManyBrokenBowls
                     : FailureReason.TimeExpired;
             EndShift(won, reason);
@@ -119,12 +117,12 @@ public sealed class GameOverUI : MonoBehaviour
         string reasonLine = failureReason switch
         {
             FailureReason.TimeExpired => "Reason: Time ran out before reaching the goal.\n",
-            FailureReason.TooManyBrokenBowls => "Reason: Too many bowls were broken.\n",
+            FailureReason.TooManyBrokenBowls => "Reason: Too many bowls were rejected or broken.\n",
             _ => string.Empty
         };
         summaryText.text = reasonLine +
-                           $"Bowls completed: {cleanBowls}/{requiredCleanBowls}\n" +
-                           $"Bowls broken: {GameManager.Instance.BrokenBowls}/{allowedBrokenBowls}\n" +
+                           $"Bowls delivered: {GameManager.Instance.Delivered}/{requiredCleanBowls}\n" +
+                           $"Rejected + broken: {GameManager.Instance.RejectedBowls} + {GameManager.Instance.BrokenBowls} (limit {allowedBrokenBowls})\n" +
                            $"Money earned after bonuses and penalties: {GameManager.Instance.Money}";
         nextLevelButton.gameObject.SetActive(won);
         nextLevelNotice.gameObject.SetActive(false);

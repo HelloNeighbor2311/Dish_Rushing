@@ -14,7 +14,7 @@ public class TutorialStepsTests
                  {
                      TutorialSignal.DialogueFinished, TutorialSignal.Moved, TutorialSignal.DishPicked,
                      TutorialSignal.TimerElapsed, TutorialSignal.DishLoaded, TutorialSignal.BowlWashed,
-                     TutorialSignal.DialogueFinished,
+                     TutorialSignal.Delivered, TutorialSignal.DialogueFinished,
                  })
         {
             Assert.IsTrue(steps.Signal(signal), signal.ToString());

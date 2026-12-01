@@ -40,6 +40,13 @@ public sealed class DishWashingMode : MonoBehaviour
         if (instance != null) instance.Close();
     }
 
+    public static void CollectAndLeave(Dishwasher station)
+    {
+        if (!IsOpen) return;
+        station.TakeReady(instance.interactor);
+        instance.Close();
+    }
+
     private void Begin(PlayerInteractor player)
     {
         interactor = player;

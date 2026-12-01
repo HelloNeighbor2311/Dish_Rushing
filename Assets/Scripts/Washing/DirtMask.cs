@@ -19,7 +19,7 @@ public sealed class DirtMask
     private float distanceCarry;
 
     public byte[] Values => values;
-    public float CleanRatio => initialDirt == 0 ? 1f : 1f - (float)remainingDirt / initialDirt;
+    public float CleanRatio => initialDirt == 0 ? 1f : (float)((double)(initialDirt - remainingDirt) / initialDirt);
     public bool IsClean => remainingDirt == 0;
 
     public static DirtMask Generate(System.Random random, int spots)
@@ -39,11 +39,11 @@ public sealed class DirtMask
     }
 
     /// <summary>Starts a new stroke at this point (mouse button just went down).</summary>
-    public bool BeginStroke(Vector2 point, float radius, int strength)
+    public bool BeginStroke(Vector2 point, float radius, int strength, int dirtFloor = 0)
     {
         lastPoint = point;
         distanceCarry = 0f;
-        bool changed = Stamp(point, radius, -strength);
+        bool changed = Stamp(point, radius, -strength, dirtFloor);
         SnapIfNearlyClean();
         return changed;
     }
@@ -52,7 +52,7 @@ public sealed class DirtMask
     /// Continues the stroke to this point. Erases once per `spacing` pixels travelled, so a still
     /// mouse cleans nothing and the result does not depend on frame rate.
     /// </summary>
-    public bool ContinueStroke(Vector2 point, float radius, int strength, float spacing)
+    public bool ContinueStroke(Vector2 point, float radius, int strength, float spacing, int dirtFloor = 0)
     {
         Vector2 delta = point - lastPoint;
         float length = delta.magnitude;
@@ -60,7 +60,7 @@ public sealed class DirtMask
         float travelled = spacing - distanceCarry;
         while (travelled <= length)
         {
-            changed |= Stamp(lastPoint + delta * (travelled / length), radius, -strength);
+            changed |= Stamp(lastPoint + delta * (travelled / length), radius, -strength, dirtFloor);
             travelled += spacing;
         }
         distanceCarry = length - (travelled - spacing);
@@ -78,7 +78,7 @@ public sealed class DirtMask
     }
 
     // Adds (amount > 0) or removes (amount < 0) dirt in a circle. Returns true if anything changed.
-    private bool Stamp(Vector2 center, float radius, int amount)
+    private bool Stamp(Vector2 center, float radius, int amount, int dirtFloor = 0)
     {
         bool changed = false;
         int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - radius));
@@ -96,7 +96,7 @@ public sealed class DirtMask
 
                 int index = y * Size + x;
                 int before = values[index];
-                int after = Mathf.Clamp(before + amount, 0, 255);
+                int after = Mathf.Clamp(before + amount, Mathf.Min(before, dirtFloor), 255);
                 if (after == before) continue;
 
                 values[index] = (byte)after;

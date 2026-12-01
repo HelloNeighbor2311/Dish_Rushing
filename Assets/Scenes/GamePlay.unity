@@ -476,6 +476,10 @@ PrefabInstance:
       propertyPath: m_Color.a
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2441423485703188668, guid: 6660dd5bfdb1a7447bfe5902284af932, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 5573883095315907417, guid: 6660dd5bfdb1a7447bfe5902284af932, type: 3}
       propertyPath: m_LocalPosition.x
       value: 18.43
@@ -523,7 +527,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2880246282256779143, guid: 6660dd5bfdb1a7447bfe5902284af932, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 6660dd5bfdb1a7447bfe5902284af932, type: 3}
 --- !u!114 &180581022 stripped
 MonoBehaviour:
@@ -5027,6 +5034,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   cleanReward: 5
+  perfectBonus: 2
   dirtyPenalty: 3
   brokenPenalty: 3
 --- !u!114 &868152840

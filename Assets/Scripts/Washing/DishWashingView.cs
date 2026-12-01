@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The close-up washing screen (prefab Resources/DishWashingUI). Hold the left mouse button and
-/// move over the plate to scrub. Done / Space scores the bowl; a fully clean bowl finishes itself.
+/// move over the plate to scrub. Press Space to submit the current bowl, clean or dirty.
 /// </summary>
 public class DishWashingView : MonoBehaviour
 {
@@ -18,8 +18,12 @@ public class DishWashingView : MonoBehaviour
     [SerializeField] private Image progressFillImage;
     [SerializeField] private TMP_Text counterText;
     [SerializeField] private TMP_Text feedbackText;
-    [SerializeField] private Button doneButton;
+    [SerializeField] private GameObject submitHint;
     [SerializeField] private Button closeButton;
+    [SerializeField] private TMP_Text washStatus;
+    [SerializeField] private Image[] soapDrops;
+    [SerializeField] private RectTransform rinseFill;
+    [SerializeField] private AudioSource rinseChime;
 
     [Header("Scrubbing (in dirt-grid pixels, grid is 128 wide)")]
     [SerializeField] private float brushRadius = 9f;
@@ -43,9 +47,12 @@ public class DishWashingView : MonoBehaviour
     private Color32[] dirtPixels;
     private RectTransform dirtRect;
     private bool stroking;
-    private int lastFinishFrame = -1;
     private float feedbackUntil;
     private float closeAt = -1f;
+    private bool rinsing;
+    private double rinseStarted;
+    private bool chimed;
+    private int foamLevel = -1;
 
     private void Awake()
     {
@@ -54,7 +61,6 @@ public class DishWashingView : MonoBehaviour
         dirtTexture.filterMode = FilterMode.Point;
         dirtPixels = new Color32[DirtMask.Size * DirtMask.Size];
         dirtImage.texture = dirtTexture;
-        doneButton.onClick.AddListener(OnDoneClicked);
         closeButton.onClick.AddListener(OnCloseClicked);
     }
 
@@ -76,11 +82,24 @@ public class DishWashingView : MonoBehaviour
 
     public void Hide()
     {
+        rinsing = false;
         gameObject.SetActive(false);
     }
 
     private void Update()
     {
+        if (Time.timeScale == 0f)
+        {
+            rinsing = false;
+            stroking = false;
+            return;
+        }
+        var keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.fKey.wasPressedThisFrame && dishwasher.ReadyCount > 0)
+        {
+            DishWashingMode.CollectAndLeave(dishwasher);
+            return;
+        }
         if (feedbackText.text.Length > 0 && Time.unscaledTime >= feedbackUntil)
         {
             feedbackText.text = "";
@@ -92,14 +111,55 @@ public class DishWashingView : MonoBehaviour
             return;
         }
 
+        if (shownMask == null) return;
+        if (keyboard != null && keyboard.qKey.wasPressedThisFrame)
+        {
+            dishwasher.PumpSoap();
+            UpdateSoapDisplay();
+            UpdateProgress();
+        }
+        if (HandleRinse()) return;
         Scrub();
 
-        Keyboard keyboard = Keyboard.current;
-        bool spacePressed = keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
-        if (spacePressed || (shownMask != null && shownMask.IsClean))
+        if (shownMask != null && keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
         {
             FinishBowl();
         }
+    }
+
+    // Release the tap to grade the rinse. Holding past the highlighted interval still rinses the plate.
+    private bool HandleRinse()
+    {
+        var mouse = Mouse.current;
+        if (mouse == null) return false;
+        if (mouse.rightButton.wasPressedThisFrame)
+        {
+            rinsing = true;
+            rinseStarted = Time.timeAsDouble;
+            stroking = false;
+            chimed = false;
+            sponge.gameObject.SetActive(false);
+        }
+        if (!rinsing) return false;
+        float seconds = (float)(Time.timeAsDouble - rinseStarted);
+        float fraction = Mathf.Clamp01(seconds / BowlWash.RinseSeconds);
+        rinseFill.anchorMax = new Vector2(Mathf.Clamp01(seconds / 1.5f), 1f);
+        if (!chimed && seconds >= BowlWash.RinseSeconds)
+        {
+            rinseChime.Play();
+            chimed = true;
+        }
+        int nextFoam = Mathf.RoundToInt((1f - fraction) * 10f);
+        if (nextFoam != foamLevel) UploadDirt(nextFoam);
+        washStatus.text = seconds < BowlWash.RinseSeconds ? "Đang tráng…" :
+            seconds <= BowlWash.PerfectEnd ? "Thả vòi ngay!" : "Đã đủ nước";
+        if (mouse.rightButton.isPressed) return true;
+
+        rinsing = false;
+        dishwasher.CurrentWash.FinishRinse(seconds);
+        UpdateProgress();
+        UploadDirt();
+        return false;
     }
 
     private void Scrub()
@@ -127,12 +187,28 @@ public class DishWashingView : MonoBehaviour
             (local.x - rect.xMin) / rect.width * DirtMask.Size,
             (local.y - rect.yMin) / rect.height * DirtMask.Size);
 
-        bool changed = stroking
-            ? shownMask.ContinueStroke(point, brushRadius, brushStrength, brushSpacing)
-            : shownMask.BeginStroke(point, brushRadius, brushStrength);
-        stroking = true;
-        if (changed)
+        var center = Vector2.one * (DirtMask.Size / 2f);
+        if ((point - center).sqrMagnitude > DirtMask.PlateRadius * DirtMask.PlateRadius)
         {
+            stroking = false;
+            return;
+        }
+        var bowl = dishwasher.CurrentWash;
+        bool alreadySoaped = bowl.Soaped;
+        if (!dishwasher.StartScrubbing())
+        {
+            stroking = false;
+            return;
+        }
+        bool appliedSoap = !alreadySoaped && bowl.Soaped;
+        if (appliedSoap) UpdateSoapDisplay();
+        bool changed = stroking
+            ? shownMask.ContinueStroke(point, brushRadius, brushStrength, brushSpacing, bowl.ScrubDirtFloor)
+            : shownMask.BeginStroke(point, brushRadius, brushStrength, bowl.ScrubDirtFloor);
+        stroking = true;
+        if (changed || appliedSoap)
+        {
+            bowl.Scrubbed();
             UploadDirt();
             UpdateProgress();
         }
@@ -140,31 +216,40 @@ public class DishWashingView : MonoBehaviour
 
     private void FinishBowl()
     {
-        // One bowl per frame: without this, Space on the frame a bowl auto-finishes would also score the next one.
-        if (dishwasher.DirtyBowls == 0 || lastFinishFrame == Time.frameCount) return;
-        lastFinishFrame = Time.frameCount;
-
-        int moneyChange = dishwasher.FinishCurrentBowl(out bool clean);
-        feedbackText.text = (clean ? "Sạch!" : "Còn bẩn!") + (moneyChange != 0 ? $" {moneyChange:+#;-#}" : "");
-        feedbackText.color = clean ? cleanTextColor : dirtyTextColor;
+        WashResult result = dishwasher.SubmitBowl();
+        feedbackText.text = result switch
+        {
+            WashResult.NeedsWork => "Cần rửa thêm",
+            WashResult.Rejected => "Nộp quá bẩn! +1 lỗi",
+            WashResult.Perfect => "Hoàn hảo! Chờ giao",
+            _ => "Đạt chuẩn · Chờ giao"
+        };
+        feedbackText.color = result == WashResult.Clean || result == WashResult.Perfect ? cleanTextColor : dirtyTextColor;
         feedbackUntil = Time.unscaledTime + feedbackSeconds;
-        Refresh();
+        if (result != WashResult.NeedsWork) Refresh();
     }
 
     // Shows the dishwasher's current bowl, or the empty state when none is left.
     private void Refresh()
     {
-        shownMask = dishwasher.CurrentMask;
+        shownMask = dishwasher.RackFull ? null : dishwasher.CurrentMask;
+        rinsing = false;
+        rinseFill.anchorMax = new Vector2(0f, 1f);
+        UpdateSoapDisplay();
         stroking = false;
         sponge.gameObject.SetActive(false);
         bool hasBowl = shownMask != null;
         plateImage.enabled = hasBowl;
         dirtImage.enabled = hasBowl;
-        doneButton.interactable = hasBowl;
+        submitHint.SetActive(hasBowl);
+        counterText.text = $"Bát bẩn: {dishwasher.DirtyBowls}   |   Chờ giao: {dishwasher.ReadyCount}/{dishwasher.RackCapacity}";
         if (hasBowl)
         {
-            counterText.text = $"Còn {dishwasher.DirtyBowls} bát trong máy";
             UploadDirt();
+        }
+        else if (dishwasher.ReadyCount > 0)
+        {
+            counterText.text = (dishwasher.RackFull ? "Bồn đầy. " : "") + $"[F] Lấy {dishwasher.ReadyCount} bát ra kệ";
         }
         else
         {
@@ -174,8 +259,16 @@ public class DishWashingView : MonoBehaviour
         UpdateProgress();
     }
 
-    private void UploadDirt()
+    private void UpdateSoapDisplay()
     {
+        for (int i = 0; i < soapDrops.Length; i++)
+            soapDrops[i].color = i < dishwasher.SoapLeft ? new Color32(122, 225, 245, 255) : new Color32(94, 103, 109, 255);
+    }
+
+    private void UploadDirt(int foam = 10)
+    {
+        foamLevel = foam;
+        bool bubbles = dishwasher.CurrentWash.Soaped && !dishwasher.CurrentWash.Rinsed;
         byte[] values = shownMask.Values;
         Color32 main = dirtColor;
         Color32 speckle = dirtSpeckleColor;
@@ -184,6 +277,15 @@ public class DishWashingView : MonoBehaviour
             // A fixed scatter of darker pixels so the stain does not look flat.
             Color32 color = ((uint)i * 2654435761u >> 28) < 3 ? speckle : main;
             color.a = values[i];
+            int x = i % DirtMask.Size - DirtMask.Size / 2;
+            int y = i / DirtMask.Size - DirtMask.Size / 2;
+            if (bubbles && color.a < 100 && x*x + y*y < DirtMask.PlateRadius * DirtMask.PlateRadius)
+            {
+                int dx = (x + 72 + ((y + 64) / 12 % 2) * 5) % 12 - 5;
+                int dy = (y + 72) % 12 - 5;
+                int distance = dx*dx + dy*dy;
+                if (distance >= 5 && distance <= 10) color = new Color32(204, 244, 255, (byte)(foam * 20));
+            }
             dirtPixels[i] = color;
         }
         dirtTexture.SetPixels32(dirtPixels);
@@ -192,18 +294,16 @@ public class DishWashingView : MonoBehaviour
 
     private void UpdateProgress()
     {
-        float ratio = shownMask != null ? shownMask.CleanRatio : 0f;
+        float ratio = shownMask != null ? dishwasher.CurrentWash.CleanRatio : 0f;
+        washStatus.text = shownMask == null ? (dishwasher.ReadyCount > 0 ? "Mang bát đến kệ sạch" : "") :
+            !dishwasher.CurrentWash.Soaped ? (dishwasher.SoapLeft == 0 ? $"Chà khô · Còn bẩn {Mathf.RoundToInt(100f * (1f - ratio))}% · [Q] Xịt dầu" : "Đã có dầu · Chà bằng chuột trái") :
+            dishwasher.CurrentWash.Rinsed ? $"Còn bẩn {Mathf.RoundToInt(100f * (1f - ratio))}%" :
+            $"Đã chà {Mathf.RoundToInt(shownMask.CleanRatio * 100f)}% · Chưa tráng";
         progressFill.anchorMax = new Vector2(ratio, 1f);
         // Red -> yellow -> green, the same colors as the shift timer.
         progressFillImage.color = ratio < 0.5f
             ? Color.Lerp(dirtyBarColor, halfBarColor, ratio * 2f)
             : Color.Lerp(halfBarColor, cleanBarColor, ratio * 2f - 1f);
-    }
-
-    private void OnDoneClicked()
-    {
-        Deselect();
-        FinishBowl();
     }
 
     private void OnCloseClicked()
