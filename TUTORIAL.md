@@ -17,7 +17,7 @@ Kịch bản đầy đủ (giọng văn, nhân vật, mọi câu thoại): `docs
 
 - Bà chủ đứng sau quầy thu ngân (góc trên bên trái phòng ăn). Đứng trước quầy, nhấn **E** để nói chuyện:
   - **Chị cho em xin bí kíp**: bà nói một bí kíp, lần sau nói bí kíp tiếp theo.
-  - **Chị dạy lại từ đầu đi ạ**: chạy lại tutorial (không chiếu intro). Lần này ca **không** dừng lại.
+  - **Chị dạy lại từ đầu đi ạ**: chạy lại tutorial (không chiếu intro). Đồng hồ, tiền, số bát đã giao và số lỗi của ca vẫn được giữ.
 - Bà phản ứng bằng bong bóng thoại cạnh đầu: vỡ bát, nộp bát bẩn, rửa sạch 3 bát liên tiếp, bát chất từ 12 cái trở lên, còn 20 giây. Tối đa 1 câu mỗi 6 giây, cùng một loại câu cách nhau ít nhất 15 giây, câu quan trọng hơn được nói trước (vỡ > bẩn > bát dồn > hết giờ > khen). Bà im lặng khi đang có hội thoại, đang ở màn rửa hoặc tutorial đang chạy.
 - **Tutorial** chỉ chạy ở lần chơi đầu. Trong lúc chạy, đồng hồ ca, việc sinh bát và sinh khách **đứng yên**. Nút **BỎ QUA** ở góc trên bên phải kết thúc ngay và bắt đầu ca.
   Bà chủ nói một câu khi mở mỗi bước và một câu khen/chê khi xong bước. Đứng yên 12 giây thì bà nhắc (tối đa 3 câu mỗi bước). Khi bà ở ngoài màn hình hoặc đang ở màn rửa, câu của bà hiện dưới khung NHIỆM VỤ.
@@ -26,8 +26,9 @@ Kịch bản đầy đủ (giọng văn, nhân vật, mọi câu thoại): `docs
   3. Nhặt chồng bát tutorial (mũi tên vàng chỉ vào). Nếu chồng đó biến mất trước khi nhặt, một chồng mới được sinh ra.
   4. Đọc nhắc về thể lực (tự qua sau 4 giây, đứng yên khi tạm dừng).
   5. Mang bát đến máy rửa và nhấn E (có mũi tên ở mép màn hình khi máy rửa ngoài khung hình). Nếu bát rơi vỡ trên đường, tutorial sinh chồng mới.
-  6. Rửa xong một bát (sạch hay bẩn đều được).
-  7. Đóng màn rửa, nghe bà chủ dặn → ca bắt đầu.
+  6. Nhấn Q để thêm xà phòng, chà bằng chuột trái, tráng bằng chuột phải rồi nhấn Space. Cất được một bát sạch thì qua bước. Nếu bát hỏng, rửa lại với bát khác.
+  7. Ra khỏi màn rửa, nhấn F cạnh bồn để lấy bát sạch. Tới kệ và nhấn E để giao.
+  8. Nghe bà chủ dặn rồi bắt đầu ca. Kết thúc hoặc bỏ qua hướng dẫn lần đầu đưa tiền, số bát đã giao và số lỗi về 0. Bát bẩn và bát sạch còn trong quán vẫn được tính vào số cần rửa và chờ giao.
 
 ## Sửa lời thoại
 
@@ -36,8 +37,8 @@ Mọi câu của bà chủ nằm trong `Assets/Data/OwnerDialogue.asset` (chọn
 | Trường | Dùng ở đâu |
 |---|---|
 | `welcome`, `startShift` | Hội thoại đầu và cuối tutorial |
-| `stepObjectives` | Dòng "NHIỆM VỤ" của 7 bước, đúng thứ tự trên |
-| `stepIntro`, `stepCompleted`, `stepIdle` | Câu mở bước, câu xong bước, câu nhắc khi đứng yên (5 bước Đi lại … Chà bát) |
+| `stepObjectives` | Dòng "NHIỆM VỤ" của 8 bước, đúng thứ tự trên |
+| `stepIntro`, `stepCompleted`, `stepIdle` | Câu mở bước, câu xong bước, câu nhắc khi đứng yên (6 bước từ Đi lại đến Giao bát) |
 | `scrubDirtyReaction`, `dishBrokenDuringTutorial` | Nộp bát bẩn ở bước chà; bát tutorial bị vỡ |
 | `talkPrompts`, `talkOptions`, `tips`, `tipsEasterEgg`, `replayAck` | Nói chuyện bằng E (câu hỏi chọn ngẫu nhiên; xin bí kíp quá 8 lần liền thì có câu đặc biệt) |
 | `winShift`, `loseTime`, `loseBroken`, `chefEndShift` | Để sẵn cho phần thắng/thua, chưa dùng |

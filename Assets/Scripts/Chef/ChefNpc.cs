@@ -18,6 +18,7 @@ public sealed class ChefNpc : MonoBehaviour, IInteractable
     public bool HelpAvailable => helpEnabled && !shiftEnded && supply != null && supply.Available;
     public float StaminaRecovery => staminaRecovery;
     public bool ShowHud => helpEnabled && !shiftEnded && timer != null && timer.TimeRemaining > 0f &&
+        (GameManager.Instance == null || GameManager.Instance.CanPlay) &&
         !IntroPlayer.IsPlaying && (tutorial == null || !tutorial.IsRunning);
     public bool CanUseDrink => helpEnabled && !shiftEnded && Time.timeScale > 0f && recipient != null &&
         recipient.StaminaRatio < 0.999f && Drinks > 0;

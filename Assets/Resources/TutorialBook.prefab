@@ -2586,12 +2586,20 @@ MonoBehaviour:
       m\xE0n h\xECnh r\u1EEDa."
     cue: "E  \xB7  \u0110\u1EB7t b\xE1t"
     illustration: {fileID: 21300000, guid: 1c11e0f44a358ed4c84e4bbfe766b478, type: 3}
-  - title: "Ch\xE0 s\u1EA1ch v\u1EBFt b\u1EA9n"
-    instruction: "Gi\u1EEF chu\u1ED9t tr\xE1i v\xE0 di mi\u1EBFng b\u1ECDt bi\u1EC3n
-      qua v\u1EBFt b\u1EA9n. B\xE1t s\u1EA1ch ho\xE0n to\xE0n s\u1EBD t\u1EF1 n\u1ED9p.
-      B\u1EA1n c\u0169ng c\xF3 th\u1EC3 nh\u1EA5n Xong \u0111\u1EC3 n\u1ED9p s\u1EDBm."
-    cue: "Gi\u1EEF chu\u1ED9t tr\xE1i"
+  - title: "R\u1EEDa v\xE0 n\u1ED9p b\xE1t"
+    instruction: "Nh\u1EA5n Q \u0111\u1EC3 th\xEAm x\xE0 ph\xF2ng cho hai b\xE1t.
+      Gi\u1EEF chu\u1ED9t tr\xE1i \u0111\u1EC3 ch\xE0. Gi\u1EEF chu\u1ED9t ph\u1EA3i
+      v\xE0 th\u1EA3 khi c\xF3 t\xEDn hi\u1EC7u tr\xE1ng. Nh\u1EA5n Space \u0111\u1EC3
+      n\u1ED9p b\xE1t."
+    cue: "Q \xB7 Ch\xE0 \xB7 Tr\xE1ng \xB7 Space"
     illustration: {fileID: 21300000, guid: a6cee467766d9ad4baf666fea5721e2b, type: 3}
+  - title: "Giao b\xE1t s\u1EA1ch"
+    instruction: "Ra kh\u1ECFi m\xE0n r\u1EEDa. \u0110\u1EE9ng c\u1EA1nh b\u1ED3n
+      v\u1EDBi tay tr\u1ED1ng v\xE0 nh\u1EA5n F. Mang ch\u1ED3ng t\u1EDBi k\u1EC7
+      r\u1ED3i nh\u1EA5n E. B\xE1t \u0111\u1EA1t chu\u1EA9n tr\u1EA3 5, b\xE1t ho\xE0n
+      h\u1EA3o tr\u1EA3 7."
+    cue: "F \xB7 L\u1EA5y b\xE1t       E \xB7 Giao b\xE1t"
+    illustration: {fileID: -4206819594563279181, guid: 250b959be24857b4ab02a4e7f2096a33, type: 3}
   - title: "Gi\u1EEF s\u1EE9c khi b\xEA b\xE1t"
     instruction: "B\xEA c\xE0ng nhi\u1EC1u b\xE1t, b\u1EA1n c\xE0ng \u0111i ch\u1EADm
       v\xE0 m\u1EA5t s\u1EE9c nhanh h\u01A1n. \u0110\u1EE9ng y\xEAn m\u1ED9t l\xFAc

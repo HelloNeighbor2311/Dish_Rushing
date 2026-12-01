@@ -10,6 +10,7 @@ public sealed class TutorialController : MonoBehaviour
 {
     [SerializeField] private OwnerNpc owner;
     [SerializeField] private Dishwasher dishwasher;
+    [SerializeField] private CleanDishShelf cleanDishShelf;
     [SerializeField] private BowlSpawn bowlSpawn;
     [SerializeField] private CountDownTime timer;
     [SerializeField] private CustomerSpawner customers;
@@ -38,15 +39,16 @@ public sealed class TutorialController : MonoBehaviour
     private int nextNudge;
     private Vector3 idlePosition;
     private float lastCleanRatio = -1f;
-    private bool lastBowlClean;
     private bool hadTutorialDish;
     private bool holdingShift;
     private bool startShiftPending;
     private bool hooked;
+    private bool pointingToShelf;
     private Coroutine pendingRemark;
 
     private TutorialBook book;
     public bool IsReadingBook => book != null;
+    public bool IsHoldingShift => holdingShift;
     public bool IsRunning => IsReadingBook || (steps != null && steps.Current != TutorialStep.Done);
 
     private void Awake()
@@ -155,6 +157,10 @@ public sealed class TutorialController : MonoBehaviour
             case TutorialStep.LoadWasher:
                 pointer.Point(dishwasher.transform, arrowAboveWasher);
                 break;
+            case TutorialStep.Deliver:
+                pointingToShelf = false;
+                pointer.Point(dishwasher.transform, arrowAboveWasher);
+                break;
             case TutorialStep.StartShift:
                 startShiftPending = true;
                 break;
@@ -198,6 +204,13 @@ public sealed class TutorialController : MonoBehaviour
                     pointer.Point(dishwasher.transform, arrowAboveWasher);
                 }
                 break;
+            case TutorialStep.Scrub:
+                if (dishwasher.DirtyBowls == 0 && !DishWashingMode.IsOpen)
+                    PointToPracticeBowl();
+                break;
+            case TutorialStep.Deliver:
+                TrackDelivery();
+                break;
             case TutorialStep.StartShift:
                 if (startShiftPending && !DishWashingMode.IsOpen && !DialogueBox.IsOpen)
                 {
@@ -206,6 +219,34 @@ public sealed class TutorialController : MonoBehaviour
                 }
                 break;
         }
+    }
+
+    private void TrackDelivery()
+    {
+        if (player.HasCleanBowls && cleanDishShelf != null)
+        {
+            if (!pointingToShelf) pointer.Point(cleanDishShelf.transform, arrowAboveWasher);
+            pointingToShelf = true;
+            return;
+        }
+
+        pointingToShelf = false;
+        if (dishwasher.WaitingBowls > 0 || dishwasher.DirtyBowls > 0)
+        {
+            pointer.Point(dishwasher.transform, arrowAboveWasher);
+            return;
+        }
+        PointToPracticeBowl();
+    }
+
+    private void PointToPracticeBowl()
+    {
+        if (player.HasDirtyDishes)
+            pointer.Point(dishwasher.transform, arrowAboveWasher);
+        else if (tutorialDish == null)
+            SpawnTutorialDish();
+        else
+            pointer.Point(tutorialDish.transform, arrowAboveDish);
     }
 
     // Nudges the player after standing still (or not scrubbing) for too long.
@@ -242,15 +283,14 @@ public sealed class TutorialController : MonoBehaviour
 
     // ---------- Remarks ----------
 
-    /// <summary>Index into the per-step arrays (Move = 0 ... Scrub = 4), or -1 for other steps.</summary>
+    /// <summary>Index into the per-step arrays (Move through Deliver), or -1 for other steps.</summary>
     private static int StepIndex(TutorialStep step)
     {
-        return step >= TutorialStep.Move && step <= TutorialStep.Scrub ? step - TutorialStep.Move : -1;
+        return step >= TutorialStep.Move && step <= TutorialStep.Deliver ? step - TutorialStep.Move : -1;
     }
 
     private string CompletedRemark(TutorialStep finishedStep)
     {
-        if (finishedStep == TutorialStep.Scrub && !lastBowlClean) return dialogue.scrubDirtyReaction;
         int index = StepIndex(finishedStep);
         return index >= 0 ? At(dialogue.stepCompleted, index) : null;
     }
@@ -290,6 +330,7 @@ public sealed class TutorialController : MonoBehaviour
         if (pendingRemark != null) StopCoroutine(pendingRemark);
         pendingRemark = null;
         DialogueBox.Close();
+        DishWashingMode.CloseCurrent();
         pointer.Clear();
         if (hud != null) hud.Hide();
         Unhook();
@@ -303,6 +344,7 @@ public sealed class TutorialController : MonoBehaviour
         owner.Silenced = false;
         if (!holdingShift) return;
         TutorialProgress.MarkDone();
+        GameManager.Instance?.ResetShiftScore();
         holdingShift = false;
         timer.Release();
         bowlSpawn.Release();
@@ -315,7 +357,11 @@ public sealed class TutorialController : MonoBehaviour
         hooked = true;
         player.DishPicked += OnDishPicked;
         dishwasher.DishLoaded += OnDishLoaded;
-        if (GameManager.Instance != null) GameManager.Instance.BowlWashedEvent += OnBowlWashed;
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.BowlWashedEvent += OnBowlWashed;
+            GameManager.Instance.BowlsDelivered += OnBowlsDelivered;
+        }
     }
 
     private void Unhook()
@@ -324,7 +370,11 @@ public sealed class TutorialController : MonoBehaviour
         hooked = false;
         if (player != null) player.DishPicked -= OnDishPicked;
         if (dishwasher != null) dishwasher.DishLoaded -= OnDishLoaded;
-        if (GameManager.Instance != null) GameManager.Instance.BowlWashedEvent -= OnBowlWashed;
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.BowlWashedEvent -= OnBowlWashed;
+            GameManager.Instance.BowlsDelivered -= OnBowlsDelivered;
+        }
     }
 
     private void OnDishPicked(DishPickup dish) { steps.Signal(TutorialSignal.DishPicked); }
@@ -332,7 +382,14 @@ public sealed class TutorialController : MonoBehaviour
 
     private void OnBowlWashed(bool clean)
     {
-        lastBowlClean = clean;
-        steps.Signal(TutorialSignal.BowlWashed);
+        if (clean) steps.Signal(TutorialSignal.BowlWashed);
+        else if (steps.Current == TutorialStep.Scrub || steps.Current == TutorialStep.Deliver)
+            Speak(dialogue.scrubDirtyReaction);
+    }
+
+    private void OnBowlsDelivered(int count)
+    {
+        if (count > 0 && !GameManager.Instance.ShiftEnded)
+            steps.Signal(TutorialSignal.BowlsDelivered);
     }
 }

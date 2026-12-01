@@ -1,8 +1,8 @@
 using System;
 
-public enum TutorialStep { Welcome, Move, PickUp, Stamina, LoadWasher, Scrub, StartShift, Done }
+public enum TutorialStep { Welcome, Move, PickUp, Stamina, LoadWasher, Scrub, Deliver, StartShift, Done }
 
-public enum TutorialSignal { DialogueFinished, Moved, DishPicked, TimerElapsed, DishLoaded, BowlWashed }
+public enum TutorialSignal { DialogueFinished, Moved, DishPicked, TimerElapsed, DishLoaded, BowlWashed, BowlsDelivered }
 
 /// <summary>Order of the first-shift tutorial and the signal that completes each step. Plain C#.</summary>
 public sealed class TutorialSteps
@@ -15,6 +15,7 @@ public sealed class TutorialSteps
         TutorialSignal.TimerElapsed,     // Stamina
         TutorialSignal.DishLoaded,       // LoadWasher
         TutorialSignal.BowlWashed,       // Scrub
+        TutorialSignal.BowlsDelivered,   // Deliver
         TutorialSignal.DialogueFinished, // StartShift
     };
 

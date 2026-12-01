@@ -1,0 +1,317 @@
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+public class DishWashingPlayTests
+{
+    private const string PreviousTutorialPref = "DishRushing.WashTests.PreviousTutorialPref";
+    private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+    private static readonly MethodInfo Interact = typeof(PlayerInteractor).GetMethod("TryInteract", PrivateInstance);
+    private static readonly MethodInfo FindTarget = typeof(PlayerInteractor).GetMethod("FindNearest", PrivateInstance);
+    private static readonly MethodInfo CanInteractNow = typeof(PlayerInteractor).GetMethod("CanInteractNow", PrivateInstance);
+    private static readonly MethodInfo Submit = typeof(DishWashingView).GetMethod("FinishBowl", PrivateInstance);
+    private PlayerInteractor player;
+    private Dishwasher station;
+    private GameManager game;
+    private CleanDishShelf shelf;
+
+    [UnitySetUp]
+    public IEnumerator SetUp()
+    {
+        SessionState.SetInt(PreviousTutorialPref, PlayerPrefs.GetInt(TutorialProgress.Key, -1));
+        PlayerPrefs.SetInt(TutorialProgress.Key, 1);
+        PlayerPrefs.Save();
+        EditorSceneManager.OpenScene("Assets/Scenes/GamePlay.unity");
+        yield return new EnterPlayMode();
+        Time.timeScale = 1f;
+        var tutorial = Object.FindFirstObjectByType<TutorialController>();
+        if (tutorial != null) tutorial.enabled = false;
+        IntroPlayer.Stop();
+        DialogueBox.Close();
+        InputModeManager.instance?.EnterGameplayMode();
+        Object.FindFirstObjectByType<CountDownTime>()?.Release();
+        Object.FindFirstObjectByType<BowlSpawn>()?.Release();
+        Object.FindFirstObjectByType<CustomerSpawner>()?.Release();
+        player = Object.FindFirstObjectByType<PlayerInteractor>();
+        station = Object.FindFirstObjectByType<Dishwasher>();
+        shelf = Object.FindFirstObjectByType<CleanDishShelf>();
+        game = GameManager.Instance;
+        Assert.That(shelf, Is.Not.Null, "The gameplay scene needs a delivery shelf.");
+        yield return null;
+    }
+
+    [UnityTearDown]
+    public IEnumerator TearDown()
+    {
+        if (Application.isPlaying)
+        {
+            Time.timeScale = 1f;
+            yield return new ExitPlayMode();
+        }
+        int previous = SessionState.GetInt(PreviousTutorialPref, -1);
+        if (previous == -1) PlayerPrefs.DeleteKey(TutorialProgress.Key);
+        else PlayerPrefs.SetInt(TutorialProgress.Key, previous);
+        PlayerPrefs.Save();
+    }
+
+    [UnityTest]
+    public IEnumerator WasherPreservesTheCurrentBowlAndDeliveryPaysAtShelf()
+    {
+        var actions = player.GetComponent<PlayerInput>().actions;
+        Assert.That(actions["Player/Interact"].bindings.Any(binding => binding.path == "<Keyboard>/e"), Is.True);
+        Assert.That(actions["Player/CollectCleanBowls"].bindings.Any(binding => binding.path == "<Keyboard>/f"), Is.True);
+
+        GiveDirtyStack(6);
+        Vector2 washerApproach = (Vector2)station.GetComponent<Collider2D>().bounds.center + Vector2.down * 0.8f;
+        MoveFeet(washerApproach);
+        yield return null;
+        Assert.That(station.CanInteract(player), Is.True, "The player should be able to load the washer.");
+        Interact.Invoke(player, new object[] { false });
+        Assert.That(DishWashingMode.IsOpen, Is.True);
+        var view = Object.FindFirstObjectByType<DishWashingView>();
+        Assert.That(view, Is.Not.Null);
+
+        DirtMask dryMask = station.CurrentMask;
+        ScrubAndRinse(1.10);
+        Assert.That(dryMask.CleanRatio, Is.GreaterThan(0f).And.LessThanOrEqualTo(0.39f));
+        DishWashingMode.CloseCurrent();
+        yield return null;
+        Interact.Invoke(player, new object[] { false });
+        Assert.That(DishWashingMode.IsOpen, Is.True);
+        Assert.That(station.CurrentMask, Is.SameAs(dryMask));
+        Assert.That(station.CurrentBowl.IsRinsed, Is.True);
+        Assert.That(game.TotalMistakes, Is.Zero);
+        Submit.Invoke(view, null);
+        Assert.That(game.RejectedBowls, Is.EqualTo(1));
+        Assert.That(station.DirtyBowls, Is.EqualTo(5));
+
+        for (int i = 0; i < 4; i++)
+        {
+            if (i % 2 == 0) Assert.That(station.AddSoapDose(), Is.True);
+            Assert.That(station.SoapLeft, Is.EqualTo(i % 2 == 0 ? 2 : 1));
+            ScrubAndRinse(i % 2 == 0 ? 1.21 : 1.10);
+            Assert.That(station.SoapLeft, Is.EqualTo(i % 2 == 0 ? 1 : 0));
+            yield return null;
+            Assert.That(station.DirtyBowls, Is.EqualTo(5 - i), "A fully clean bowl must wait for Space.");
+            Submit.Invoke(view, null);
+            if (i == 0)
+            {
+                Interact.Invoke(player, new object[] { true });
+                Assert.That(player.CarriedBowls, Is.Zero, "The player cannot collect while washing.");
+            }
+        }
+
+        Assert.That(station.WaitingBowls, Is.EqualTo(4));
+        Assert.That(station.DirtyBowls, Is.EqualTo(1), "The next dirty bowl stays at the station when output is full.");
+        Assert.That(game.PendingDelivery, Is.EqualTo(4));
+        Assert.That(game.Money, Is.Zero);
+        Assert.That(game.DeliveredBowls, Is.Zero);
+        float autoCloseDeadline = Time.realtimeSinceStartup + 3f;
+        while (DishWashingMode.IsOpen && Time.realtimeSinceStartup < autoCloseDeadline)
+            yield return null;
+        Assert.That(DishWashingMode.IsOpen, Is.False);
+        MoveFeet(washerApproach);
+        yield return null;
+        Interact.Invoke(player, new object[] { false });
+        Assert.That(DishWashingMode.IsOpen, Is.True, "Reopening a full station should show the pickup prompt.");
+        float reopenedDeadline = Time.realtimeSinceStartup + 2f;
+        while (DishWashingMode.IsOpen && Time.realtimeSinceStartup < reopenedDeadline)
+            yield return null;
+        Assert.That(DishWashingMode.IsOpen, Is.False, "A full station must return control so the clean stack can be collected.");
+        yield return null;
+        Interact.Invoke(player, new object[] { true });
+        Assert.That(player.CarriedBowls, Is.EqualTo(4));
+        Assert.That(game.PendingDelivery, Is.EqualTo(4));
+        Assert.That(station.WaitingBowls, Is.Zero);
+
+        // A tutorial remark may open while the test waits for the full output stack.
+        // Close it as a player would before pressing E in the restaurant.
+        DialogueBox.Close();
+        var collider = shelf.GetComponent<Collider2D>();
+        Vector2 edge = new Vector2(collider.bounds.center.x, collider.bounds.min.y);
+        MoveFeet(edge + Vector2.down * 1.26f);
+        yield return null;
+        Interact.Invoke(player, new object[] { false });
+        Assert.That(player.CarriedBowls, Is.EqualTo(4));
+        MoveFeet(edge + Vector2.down * 1.19f);
+        yield return null;
+        DialogueBox.Close();
+        InputModeManager.instance?.EnterGameplayMode();
+        Assert.That(game.CanPlay, Is.True, "The shift must still accept a delivery.");
+        Assert.That(shelf.CanInteract(player), Is.True, "The shelf must accept the carried clean stack.");
+        Assert.That(Vector2.Distance(player.GetComponent<CircleCollider2D>().bounds.center,
+            collider.ClosestPoint(player.GetComponent<CircleCollider2D>().bounds.center)), Is.LessThanOrEqualTo(1.2f));
+        object[] targetArgs = { null, false };
+        Assert.That(FindTarget.Invoke(player, targetArgs), Is.EqualTo(collider), "E must find the shelf as the nearest interactable.");
+        Assert.That(DialogueBox.IsOpen, Is.False, "A tutorial or NPC dialogue must not cover the delivery check.");
+        Assert.That(InputModeManager.instance == null || !InputModeManager.instance.IsUIMode, Is.True,
+            "Gameplay input mode must be restored after leaving the washer.");
+        Assert.That(CanInteractNow.Invoke(player, null), Is.EqualTo(true), "Player interaction must not be blocked by UI state.");
+        Interact.Invoke(player, new object[] { false });
+        yield return null;
+        Interact.Invoke(player, new object[] { false });
+        Assert.That(player.CarriedBowls, Is.Zero);
+        Assert.That(game.PendingDelivery, Is.Zero);
+        Assert.That(game.DeliveredBowls, Is.EqualTo(4));
+        Assert.That(game.Money, Is.EqualTo(24));
+    }
+
+    [UnityTest]
+    public IEnumerator CarryingCleanStackShowsCleanSprite()
+    {
+        var renderer = (SpriteRenderer)typeof(PlayerInteractor).GetField("carriedDishRenderer", PrivateInstance).GetValue(player);
+        GiveDirtyStack(2);
+        Assert.That(renderer.sprite.name, Is.EqualTo("bowls_1"));
+        Object.Destroy(player.RemoveDish().gameObject);
+
+        Assert.That(player.TryCarryCleanBowls(new[] { BowlQuality.Standard, BowlQuality.Perfect }), Is.True);
+        yield return null;
+        Assert.That(renderer.sprite.name, Is.EqualTo("bowls_clean_1"));
+    }
+
+    [UnityTest]
+    public IEnumerator ExhaustedPlayerMustRecoverBeforeLiftingAgain()
+    {
+        GiveDirtyStack(1);
+        var movement = player.GetComponent<Player>();
+        typeof(Player).GetField("moveInput", PrivateInstance).SetValue(movement, Vector2.right);
+        var staminaUpdate = typeof(Player).GetMethod("UpdateStamina", PrivateInstance);
+        staminaUpdate.Invoke(movement, new object[] { 1000f });
+        Assert.That(player.CarriedBowls, Is.Zero);
+        Assert.That(movement.CanLiftBowls, Is.False);
+
+        movement.RestoreStamina(1f);
+        Assert.That(movement.CanLiftBowls, Is.False, "A single frame of recovery must not hide the exhaustion prompt.");
+        movement.RestoreStamina(100f);
+        Assert.That(movement.CanLiftBowls, Is.True);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator FirstOrientationResetsScoreButReplayKeepsIt()
+    {
+        var tutorial = Object.FindFirstObjectByType<TutorialController>();
+        var holdingShift = typeof(TutorialController).GetField("holdingShift", PrivateInstance);
+        var finish = typeof(TutorialController).GetMethod("FinishOrientation", PrivateInstance);
+        holdingShift.SetValue(tutorial, true);
+        game.BowlsSpawned(6);
+        game.BowlWashed(true);
+        Assert.That(game.Deliver(new[] { BowlQuality.Perfect }), Is.True);
+        game.BowlWashed(true);
+        for (int i = 0; i < 4; i++) game.BowlWashed(false);
+        Assert.That(game.ShiftEnded, Is.False, "Practice faults must not end the shift before it starts.");
+
+        finish.Invoke(tutorial, null);
+        Assert.That(game.DeliveredBowls, Is.Zero);
+        Assert.That(game.TotalMistakes, Is.Zero);
+        Assert.That(game.Money, Is.Zero);
+        Assert.That(game.PendingDelivery, Is.EqualTo(1));
+
+        Assert.That(game.Deliver(new[] { BowlQuality.Standard }), Is.True);
+        finish.Invoke(tutorial, null);
+        Assert.That(game.DeliveredBowls, Is.EqualTo(1));
+        Assert.That(game.Money, Is.EqualTo(5));
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator NinthDeliveryDoesNotWinWhenTheFinalBowlIsStillOnHandAtTimeout()
+    {
+        var timer = Object.FindFirstObjectByType<CountDownTime>();
+        var quality = new[] { BowlQuality.Standard };
+        for (int i = 0; i < 9; i++)
+        {
+            game.BowlWashed(true);
+            Assert.That(game.Deliver(quality), Is.True);
+        }
+        game.BowlWashed(true);
+        Assert.That(player.TryCarryCleanBowls(quality), Is.True);
+        Assert.That(game.ShiftEnded, Is.False);
+        typeof(CountDownTime).GetField("timeRemaining", PrivateInstance)
+            .SetValue(timer, 0.025f);
+        float deadline = Time.realtimeSinceStartup + 2f;
+        while (!game.ShiftEnded && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        Assert.That(game.ShiftEnded, Is.True);
+        Assert.That(player.TryDeliverCleanBowls(), Is.False);
+        Assert.That(game.DeliveredBowls, Is.EqualTo(9));
+        Assert.That(game.PendingDelivery, Is.EqualTo(1));
+        Assert.That(game.Money, Is.EqualTo(45));
+        AssertResultContains("Đã giao: 9/10", "Hết giờ");
+    }
+
+    [UnityTest]
+    public IEnumerator TenthDeliveryWinsWithThreeMistakes()
+    {
+        var quality = new[] { BowlQuality.Standard };
+        game.BowlWashed(false);
+        game.BowlWashed(false);
+        game.BowlBroken();
+        for (int i = 0; i < 10; i++)
+        {
+            game.BowlWashed(true);
+            Assert.That(game.Deliver(quality), Is.True);
+        }
+        yield return null;
+        Assert.That(game.ShiftEnded, Is.True);
+        AssertResultContains("Đã giao: 10/10", "Lỗi: 3/3");
+    }
+
+    [UnityTest]
+    public IEnumerator FourthCombinedMistakeEndsTheShift()
+    {
+        game.BowlWashed(false);
+        game.BowlWashed(false);
+        game.BowlBroken();
+        Assert.That(game.ShiftEnded, Is.False);
+        game.BowlWashed(false);
+        yield return null;
+        Assert.That(game.ShiftEnded, Is.True);
+        AssertResultContains("Lỗi: 4/3", "Quá số lỗi cho phép");
+    }
+
+    private static void AssertResultContains(string first, string second)
+    {
+        var view = Object.FindFirstObjectByType<GameOverView>();
+        Assert.That(view, Is.Not.Null);
+        Assert.That(view.SummaryText, Does.Contain(first).And.Contain(second));
+    }
+
+    private void GiveDirtyStack(int count)
+    {
+        var stack = new GameObject("Practice stack", typeof(SpriteRenderer), typeof(DishPickup));
+        var data = ScriptableObject.CreateInstance<BowlSO>();
+        data.bowlCount = count;
+        var pickup = stack.GetComponent<DishPickup>();
+        pickup.Setup(data);
+        Object.Destroy(data);
+        pickup.Interact(player);
+    }
+
+    private void ScrubAndRinse(double seconds)
+    {
+        var center = Vector2.one * (DirtMask.Size / 2f);
+        Assert.That(station.Scrub(center, 128f, 255, 3f, true), Is.True);
+        station.CurrentBowl.Rinse(seconds);
+    }
+
+    private void MoveFeet(Vector2 target)
+    {
+        var feet = player.GetComponent<CircleCollider2D>();
+        var body = player.GetComponent<Rigidbody2D>();
+        Vector2 position = (Vector2)player.transform.position + target - (Vector2)feet.bounds.center;
+        player.transform.position = new Vector3(position.x, position.y, player.transform.position.z);
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+    }
+
+}

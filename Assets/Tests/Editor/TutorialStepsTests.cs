@@ -14,6 +14,7 @@ public class TutorialStepsTests
                  {
                      TutorialSignal.DialogueFinished, TutorialSignal.Moved, TutorialSignal.DishPicked,
                      TutorialSignal.TimerElapsed, TutorialSignal.DishLoaded, TutorialSignal.BowlWashed,
+                     TutorialSignal.BowlsDelivered,
                      TutorialSignal.DialogueFinished,
                  })
         {

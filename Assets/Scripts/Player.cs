@@ -15,8 +15,9 @@ public class Player : MonoBehaviour
     private PlayerInteractor interactor;
     private float stamina;
     private float dropCooldown;
+    private bool exhausted;
     public float StaminaRatio => stamina / Mathf.Max(1f, maxStamina);
-    public bool CanLiftBowls => stamina > 0f;
+    public bool CanLiftBowls => stamina > 0f && !exhausted;
     public bool IsStaminaLow => StaminaRatio <= 0.2f;
     
     
@@ -65,23 +66,27 @@ public class Player : MonoBehaviour
         int bowls = interactor != null ? interactor.CarriedBowls : 0;
         if (bowls == 0 || moveInput.sqrMagnitude < 0.01f)
         {
-            stamina = Mathf.Min(maxStamina, stamina + recoveryPerSecond * seconds);
+            RestoreStamina(recoveryPerSecond * seconds);
             return;
         }
         stamina = Mathf.Max(0f, stamina - drainPerBowl * bowls * seconds);
+        if (stamina <= 0f) exhausted = true;
+        int brokenCleanBowls = 0;
         int brokenBowls = stamina <= 0f && dropCooldown <= 0f
-            ? interactor.BreakBowls()
+            ? interactor.BreakBowls(out brokenCleanBowls)
             : 0;
         if (brokenBowls > 0)
         {
             dropCooldown = exhaustedDropInterval;
-            if (GameManager.Instance != null) GameManager.Instance.BowlBroken(brokenBowls);
+            if (GameManager.Instance != null) GameManager.Instance.BowlBroken(brokenBowls, brokenCleanBowls);
         }
     }
 
     public void RestoreStamina(float amount)
     {
-        if (amount > 0f) stamina = Mathf.Min(maxStamina, stamina + amount);
+        if (amount <= 0f) return;
+        stamina = Mathf.Min(maxStamina, stamina + amount);
+        if (!IsStaminaLow) exhausted = false;
     }
 
     private void OnDisable()

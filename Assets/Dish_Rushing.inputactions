@@ -43,6 +43,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "CollectCleanBowls",
+                    "type": "Button",
+                    "id": "0a1d2ef1-fbe8-4620-ad67-feaeb0255f71",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Pause",
                     "type": "Button",
                     "id": "e5dc4970-dc02-4194-8e1b-37fd2db1f4ae",
@@ -281,6 +290,17 @@
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
                     "action": "Interact",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d26996b7-70a8-4e9a-aa4c-6627e4673ce8",
+                    "path": "<Keyboard>/f",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Keyboard&Mouse",
+                    "action": "CollectCleanBowls",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

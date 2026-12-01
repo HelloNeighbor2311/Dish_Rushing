@@ -1,36 +1,33 @@
 using System.Collections;
-using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
-/// <summary>Shows the end-of-shift result without changing the existing gameplay systems.</summary>
+/// <summary>Shows the end-of-shift result using the <c>Resources/GameOverUI</c> prefab.</summary>
 public sealed class GameOverUI : MonoBehaviour
 {
     private enum FailureReason
     {
         None,
         TimeExpired,
-        TooManyBrokenBowls
+        TooManyMistakes
     }
+
+    private const string PrefabResourcePath = "GameOverUI";
 
     [Header("Regular shift rules")]
     [SerializeField, Min(1)] private int requiredCleanBowls = 10;
-    [SerializeField, Min(0)] private int allowedBrokenBowls = 3;
+    [FormerlySerializedAs("allowedBrokenBowls")]
+    [SerializeField, Min(0)] private int allowedMistakes = 3;
     [SerializeField] private CountDownTime shiftTimer;
 
-    private int cleanBowls;
     private bool isGameOver;
-    private GameObject overlay;
-    private TMP_FontAsset uiFont;
-    private TMP_Text titleText;
-    private TMP_Text summaryText;
-    private TMP_Text nextLevelNotice;
-    private Button nextLevelButton;
+    private TutorialController tutorial;
+    private GameOverView view;
     private AudioSource resultAudio;
     private AudioClip winClip;
     private AudioClip loseClip;
     private Sprite fireworkSprite;
-    private RectTransform fireworksLayer;
     private Coroutine fireworksRoutine;
 
     private void Start()
@@ -44,15 +41,15 @@ public sealed class GameOverUI : MonoBehaviour
 
         if (shiftTimer == null)
             shiftTimer = FindFirstObjectByType<CountDownTime>();
+        tutorial = FindFirstObjectByType<TutorialController>();
 
-        GameManager.Instance.BowlWashedEvent += OnBowlWashed;
-        GameManager.Instance.BowlBrokenEvent += OnBowlsBroken;
+        GameManager.Instance.Changed += OnShiftProgress;
         if (shiftTimer != null)
             shiftTimer.Finished += OnTimeFinished;
         else
             Debug.LogError("GameOverUI could not find the shift timer.", this);
 
-        CreateOverlay();
+        InitializeView();
     }
 
     private void OnDestroy()
@@ -67,168 +64,110 @@ public sealed class GameOverUI : MonoBehaviour
             if (texture != null) Destroy(texture);
         }
         if (GameManager.Instance != null)
-        {
-            GameManager.Instance.BowlWashedEvent -= OnBowlWashed;
-            GameManager.Instance.BowlBrokenEvent -= OnBowlsBroken;
-        }
+            GameManager.Instance.Changed -= OnShiftProgress;
         if (shiftTimer != null)
             shiftTimer.Finished -= OnTimeFinished;
     }
 
-    private void OnBowlWashed(bool clean)
+    private void OnShiftProgress()
     {
-        if (isGameOver || !clean) return;
+        if (isGameOver || (tutorial != null && tutorial.IsHoldingShift)) return;
 
-        cleanBowls++;
-        if (cleanBowls >= requiredCleanBowls &&
-            GameManager.Instance.BrokenBowls <= allowedBrokenBowls)
+        var manager = GameManager.Instance;
+        if (shiftTimer != null && shiftTimer.TimeRemaining <= 0f)
+            EndShift(false, FailureReason.TimeExpired);
+        else if (manager.TotalMistakes > allowedMistakes)
+            EndShift(false, FailureReason.TooManyMistakes);
+        else if (manager.DeliveredBowls >= requiredCleanBowls)
             EndShift(true, FailureReason.None);
-    }
-
-    private void OnBowlsBroken(int count)
-    {
-        if (!isGameOver && GameManager.Instance.BrokenBowls > allowedBrokenBowls)
-            EndShift(false, FailureReason.TooManyBrokenBowls);
     }
 
     private void OnTimeFinished()
     {
-        if (!isGameOver)
-        {
-            bool won = cleanBowls >= requiredCleanBowls &&
-                       GameManager.Instance.BrokenBowls <= allowedBrokenBowls;
-            FailureReason reason = won ? FailureReason.None :
-                GameManager.Instance.BrokenBowls > allowedBrokenBowls
-                    ? FailureReason.TooManyBrokenBowls
-                    : FailureReason.TimeExpired;
-            EndShift(won, reason);
-        }
+        if (!isGameOver) EndShift(false, FailureReason.TimeExpired);
     }
 
     private void EndShift(bool won, FailureReason failureReason)
     {
         isGameOver = true;
+        var manager = GameManager.Instance;
+        manager.MarkShiftEnded();
         DishWashingMode.CloseCurrent();
         Time.timeScale = 0f;
         if (InputModeManager.instance != null)
             InputModeManager.instance.EnterUIMode();
         if (GameInput.instance != null)
             GameInput.instance.enabled = false;
-        titleText.text = won ? "SHIFT COMPLETED!" : "SHIFT FAILED";
-        titleText.color = won ? new Color32(54, 126, 73, 255) : new Color32(177, 57, 43, 255);
+
+        if (view == null)
+            InitializeView();
+
         string reasonLine = failureReason switch
         {
-            FailureReason.TimeExpired => "Reason: Time ran out before reaching the goal.\n",
-            FailureReason.TooManyBrokenBowls => "Reason: Too many bowls were broken.\n",
+            FailureReason.TimeExpired => "Hết giờ trước khi giao đủ bát.",
+            FailureReason.TooManyMistakes => "Quá số lỗi cho phép.",
             _ => string.Empty
         };
-        summaryText.text = reasonLine +
-                           $"Bowls completed: {cleanBowls}/{requiredCleanBowls}\n" +
-                           $"Bowls broken: {GameManager.Instance.BrokenBowls}/{allowedBrokenBowls}\n" +
-                           $"Money earned after bonuses and penalties: {GameManager.Instance.Money}";
-        nextLevelButton.gameObject.SetActive(won);
-        nextLevelNotice.gameObject.SetActive(false);
-        overlay.SetActive(true);
+
+        if (view != null)
+        {
+            view.ShowResult(
+                won,
+                reasonLine,
+                $"{manager.DeliveredBowls}/{requiredCleanBowls}",
+                manager.PendingDelivery.ToString(),
+                $"{manager.TotalMistakes}/{allowedMistakes} (hỏng {manager.RejectedBowls}, vỡ {manager.BrokenBowls})",
+                manager.Money.ToString());
+        }
+
         if (won)
         {
-            resultAudio.PlayOneShot(winClip);
-            fireworksRoutine = StartCoroutine(PlayFireworks());
+            if (resultAudio != null && winClip != null) resultAudio.PlayOneShot(winClip);
+            if (view != null && view.FireworksLayer != null) fireworksRoutine = StartCoroutine(PlayFireworks());
         }
         else
         {
-            resultAudio.PlayOneShot(loseClip);
+            if (resultAudio != null && loseClip != null) resultAudio.PlayOneShot(loseClip);
         }
     }
 
-    private void CreateOverlay()
+    private void InitializeView()
     {
-        uiFont = TMP_Settings.defaultFontAsset;
-        if (uiFont == null)
+        if (view == null)
         {
-            var existingText = FindFirstObjectByType<TMP_Text>();
-            if (existingText != null) uiFont = existingText.font;
+            GameOverView prefab = Resources.Load<GameOverView>(PrefabResourcePath);
+            if (prefab == null)
+            {
+                Debug.LogError($"Missing prefab at Resources/{PrefabResourcePath}.prefab", this);
+                return;
+            }
+            view = Instantiate(prefab);
+            view.name = "GameOverUI";
+            view.BindButtons(RestartGame, view.ShowNextLevelNotice, ReturnToMenu);
+            view.Hide();
         }
 
-        var canvasObject = new GameObject("GameOverCanvas", typeof(RectTransform), typeof(Canvas),
-            typeof(CanvasScaler), typeof(GraphicRaycaster));
-        resultAudio = canvasObject.AddComponent<AudioSource>();
-        resultAudio.playOnAwake = false;
-        resultAudio.spatialBlend = 0f;
-        resultAudio.ignoreListenerPause = true;
-        winClip = CreateResultClip("GameOverWinChime", new[] { 523.25f, 659.25f, 783.99f, 1046.5f, 783.99f, 1046.5f }, 0.17f, true);
-        loseClip = CreateResultClip("GameOverLoseCue", new[] { 392f, 329.63f, 261.63f, 196f }, 0.27f, false);
-        var canvas = canvasObject.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.overrideSorting = true;
-        canvas.sortingOrder = 100;
-        var scaler = canvasObject.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
+        if (resultAudio == null)
+        {
+            resultAudio = view.gameObject.AddComponent<AudioSource>();
+            resultAudio.playOnAwake = false;
+            resultAudio.spatialBlend = 0f;
+            resultAudio.ignoreListenerPause = true;
+        }
 
-        overlay = MakeRect("GameOverOverlay", canvasObject.transform, Vector2.zero,
-            Vector2.one, Vector2.zero, Vector2.zero).gameObject;
-        MakeImage(overlay, new Color(0.08f, 0.07f, 0.06f, 0.72f));
-        fireworksLayer = MakeRect("Fireworks", overlay.transform, Vector2.zero,
-            Vector2.one, Vector2.zero, Vector2.zero);
-        fireworkSprite = CreateFireworkSprite();
-
-        var card = MakeRect("ResultCard", overlay.transform, new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680, 560));
-        MakeImage(card.gameObject, new Color32(255, 246, 224, 255));
-
-        titleText = MakeText("ResultTitle", card, new Vector2(0.08f, 0.74f),
-            new Vector2(0.92f, 0.92f), "SHIFT RESULTS", 46, new Color32(117, 64, 37, 255),
-            FontStyles.Bold);
-        summaryText = MakeText("ResultSummary", card, new Vector2(0.12f, 0.40f),
-            new Vector2(0.88f, 0.71f), string.Empty, 25, new Color32(67, 57, 47, 255),
-            FontStyles.Normal);
-        summaryText.alignment = TextAlignmentOptions.Center;
-
-        MakeButton(card, "RetryButton", "PLAY AGAIN", new Vector2(0.08f, 0.12f),
-            new Vector2(0.48f, 0.29f), new Color32(65, 133, 78, 255), RestartGame);
-        MakeButton(card, "MainMenuButton", "MAIN MENU", new Vector2(0.52f, 0.12f),
-            new Vector2(0.92f, 0.29f), new Color32(177, 78, 54, 255), ReturnToMenu);
-        nextLevelButton = MakeButton(card, "NextLevelButton", "NEXT LEVEL",
-            new Vector2(0.25f, 0.30f), new Vector2(0.75f, 0.40f),
-            new Color32(64, 119, 174, 255), ShowNextLevelNotice);
-        nextLevelButton.gameObject.SetActive(false);
-        nextLevelNotice = MakeText("NextLevelNotice", card, new Vector2(0.08f, 0.025f),
-            new Vector2(0.92f, 0.095f), "No next level is available yet.", 18,
-            new Color32(117, 64, 37, 255), FontStyles.Bold);
-        nextLevelNotice.gameObject.SetActive(false);
-        overlay.SetActive(false);
-    }
-
-    private void ShowNextLevelNotice()
-    {
-        if (nextLevelNotice != null)
-            nextLevelNotice.gameObject.SetActive(true);
-    }
-
-    private static RectTransform MakeRect(string name, Transform parent, Vector2 anchorMin,
-        Vector2 anchorMax, Vector2 anchoredPosition, Vector2 size)
-    {
-        var child = new GameObject(name, typeof(RectTransform));
-        var rect = child.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = size;
-        return rect;
-    }
-
-    private static Image MakeImage(GameObject target, Color color)
-    {
-        var image = target.AddComponent<Image>();
-        image.color = color;
-        return image;
+        if (winClip == null)
+            winClip = CreateResultClip("GameOverWinChime", new[] { 523.25f, 659.25f, 783.99f, 1046.5f, 783.99f, 1046.5f }, 0.17f, true);
+        if (loseClip == null)
+            loseClip = CreateResultClip("GameOverLoseCue", new[] { 392f, 329.63f, 261.63f, 196f }, 0.27f, false);
+        if (fireworkSprite == null)
+            fireworkSprite = CreateFireworkSprite();
     }
 
     private IEnumerator PlayFireworks()
     {
-        Vector2 canvasSize = ((RectTransform)overlay.transform).rect.size;
+        RectTransform fireworksLayer = view.FireworksLayer;
+        RectTransform overlay = view.OverlayRect != null ? view.OverlayRect : (RectTransform)view.transform;
+        Vector2 canvasSize = overlay.rect.size;
         float sideDistance = canvasSize.x * 0.34f;
         float height = canvasSize.y * 0.34f;
         for (int burst = 0; burst < 9; burst++)
@@ -237,13 +176,13 @@ public sealed class GameOverUI : MonoBehaviour
             Vector2 center = new Vector2(
                 side * Random.Range(sideDistance * 0.45f, sideDistance),
                 Random.Range(height * 0.45f, height));
-            SpawnFireworkBurst(center);
+            SpawnFireworkBurst(fireworksLayer, center);
             yield return new WaitForSecondsRealtime(0.38f);
         }
         fireworksRoutine = null;
     }
 
-    private void SpawnFireworkBurst(Vector2 center)
+    private void SpawnFireworkBurst(RectTransform fireworksLayer, Vector2 center)
     {
         Color[] colors =
         {
@@ -333,36 +272,6 @@ public sealed class GameOverUI : MonoBehaviour
         AudioClip clip = AudioClip.Create(clipName, sampleCount, 1, sampleRate, false);
         clip.SetData(samples, 0);
         return clip;
-    }
-
-    private TMP_Text MakeText(string name, Transform parent, Vector2 anchorMin,
-        Vector2 anchorMax, string value, float size, Color color, FontStyles style)
-    {
-        var rect = MakeRect(name, parent, anchorMin, anchorMax, Vector2.zero, Vector2.zero);
-        var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.text = value;
-        text.font = uiFont;
-        text.fontSize = size;
-        text.fontStyle = style;
-        text.color = color;
-        text.alignment = TextAlignmentOptions.Center;
-        text.enableWordWrapping = true;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private Button MakeButton(Transform parent, string name, string label,
-        Vector2 anchorMin, Vector2 anchorMax, Color color, UnityEngine.Events.UnityAction action)
-    {
-        var rect = MakeRect(name, parent, anchorMin, anchorMax, Vector2.zero, Vector2.zero);
-        var image = MakeImage(rect.gameObject, color);
-        var button = rect.gameObject.AddComponent<Button>();
-        button.targetGraphic = image;
-        button.onClick.AddListener(action);
-        var text = MakeText("Label", rect, Vector2.zero, Vector2.one, label, 26,
-            Color.white, FontStyles.Bold);
-        text.raycastTarget = false;
-        return button;
     }
 
     private static void RestartGame()

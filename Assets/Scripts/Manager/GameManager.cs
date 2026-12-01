@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Shift state: money and how many spawned bowls are still unwashed.</summary>
@@ -6,8 +7,10 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
     private TutorialController tutorial;
+    private CountDownTime shiftTimer;
 
     [SerializeField] private int cleanReward = 5;
+    [SerializeField, Min(0)] private int perfectReward = 7;
     [SerializeField] private int dirtyPenalty = 3;
     [SerializeField, Min(0)] private int brokenPenalty = 3;
 
@@ -16,12 +19,20 @@ public class GameManager : MonoBehaviour
     public int Money { get; private set; }
     public int BowlsToWash { get; private set; }
     public int BrokenBowls { get; private set; }
+    public int RejectedBowls { get; private set; }
+    public int PendingDelivery { get; private set; }
+    public int DeliveredBowls { get; private set; }
+    public int TotalMistakes => BrokenBowls + RejectedBowls;
+    public bool ShiftEnded { get; private set; }
+    public bool CanPlay => !ShiftEnded && Time.timeScale > 0f &&
+        (shiftTimer == null || shiftTimer.TimeRemaining > 0f);
 
     public event Action Changed;
     /// <summary>Raised after a bowl is scored; true when it was clean.</summary>
     public event Action<bool> BowlWashedEvent;
     /// <summary>Raised with the number of bowls that just broke (never 0).</summary>
     public event Action<int> BowlBrokenEvent;
+    public event Action<int> BowlsDelivered;
 
     private void Awake()
     {
@@ -30,7 +41,8 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         tutorial = FindFirstObjectByType<TutorialController>();
-        GameInput.instance.PausePressed += OnPausePressed;
+        shiftTimer = FindFirstObjectByType<CountDownTime>();
+        if (GameInput.instance != null) GameInput.instance.PausePressed += OnPausePressed;
     }
 
     private void OnDestroy()
@@ -44,7 +56,7 @@ public class GameManager : MonoBehaviour
 
     private void OnPausePressed()
     {
-        if (DialogueBox.IsOpen || (tutorial != null && tutorial.IsReadingBook)) return;
+        if (ShiftEnded || DishWashingMode.IsOpen || DialogueBox.IsOpen || (tutorial != null && tutorial.IsReadingBook)) return;
         PauseUnpauseGame();
     }
 
@@ -54,29 +66,64 @@ public class GameManager : MonoBehaviour
         Changed?.Invoke();
     }
 
-    ///Returns the money change: positive for a clean bowl, negative for a dirty one
+    /// <summary>Records one scored bowl. The reward is paid upon delivery.</summary>
     public int BowlWashed(bool clean)
     {
         int before = Money;
-        Money = Mathf.Max(0, Money + (clean ? cleanReward : -dirtyPenalty));
+        if (clean) PendingDelivery++;
+        else
+        {
+            RejectedBowls++;
+            Money = Mathf.Max(0, Money - dirtyPenalty);
+        }
         BowlsToWash = Mathf.Max(0, BowlsToWash - 1);
         Changed?.Invoke();
         BowlWashedEvent?.Invoke(clean);
         return Money - before;
     }
 
-    public void BowlBroken(int count = 1)
+    public bool Deliver(IReadOnlyList<BowlQuality> bowls)
+    {
+        if (!CanPlay || bowls == null || bowls.Count == 0 || bowls.Count > PendingDelivery) return false;
+
+        int count = bowls.Count;
+        int reward = 0;
+        foreach (var quality in bowls)
+            reward += quality == BowlQuality.Perfect ? perfectReward : cleanReward;
+
+        PendingDelivery -= count;
+        DeliveredBowls += count;
+        Money += reward;
+        Changed?.Invoke();
+        BowlsDelivered?.Invoke(count);
+        return true;
+    }
+
+    public void BowlBroken(int count = 1, int cleanCount = 0)
     {
         count = Mathf.Max(0, count);
         if (count == 0) return;
 
         BrokenBowls += count;
+        cleanCount = Mathf.Clamp(cleanCount, 0, count);
+        PendingDelivery = Mathf.Max(0, PendingDelivery - cleanCount);
         Money = Mathf.Max(0, Money - brokenPenalty * count);
-        // Broken bowls leave the unwashed inventory, keeping HUD counts consistent.
-        BowlsToWash = Mathf.Max(0, BowlsToWash - count);
+        BowlsToWash = Mathf.Max(0, BowlsToWash - (count - cleanCount));
         Changed?.Invoke();
         BowlBrokenEvent?.Invoke(count);
     }
+
+    public void MarkShiftEnded() => ShiftEnded = true;
+
+    public void ResetShiftScore()
+    {
+        Money = 0;
+        DeliveredBowls = 0;
+        BrokenBowls = 0;
+        RejectedBowls = 0;
+        Changed?.Invoke();
+    }
+
     public void PauseUnpauseGame()
     {
         if(Time.timeScale >= 1.0f)
