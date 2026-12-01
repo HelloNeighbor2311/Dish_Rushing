@@ -22,6 +22,7 @@ public class GameManager : MonoBehaviour
     public int RejectedBowls { get; private set; }
     public int PendingDelivery { get; private set; }
     public int DeliveredBowls { get; private set; }
+    public int BonusPerBowl { get; private set; }
     public int TotalMistakes => BrokenBowls + RejectedBowls;
     public bool ShiftEnded { get; private set; }
     public bool CanPlay => !ShiftEnded && Time.timeScale > 0f &&
@@ -89,7 +90,7 @@ public class GameManager : MonoBehaviour
         int count = bowls.Count;
         int reward = 0;
         foreach (var quality in bowls)
-            reward += quality == BowlQuality.Perfect ? perfectReward : cleanReward;
+            reward += (quality == BowlQuality.Perfect ? perfectReward : cleanReward) + BonusPerBowl;
 
         PendingDelivery -= count;
         DeliveredBowls += count;
@@ -97,6 +98,14 @@ public class GameManager : MonoBehaviour
         Changed?.Invoke();
         BowlsDelivered?.Invoke(count);
         return true;
+    }
+
+    public void SetBonusPerBowl(int bonus)
+    {
+        int clamped = Mathf.Max(0, bonus);
+        if (BonusPerBowl == clamped) return;
+        BonusPerBowl = clamped;
+        Changed?.Invoke();
     }
 
     public void BowlBroken(int count = 1, int cleanCount = 0)
@@ -121,6 +130,7 @@ public class GameManager : MonoBehaviour
         DeliveredBowls = 0;
         BrokenBowls = 0;
         RejectedBowls = 0;
+        BonusPerBowl = 0;
         Changed?.Invoke();
     }
 

@@ -56,7 +56,7 @@ public static class GameOverPrefabBuilder
 
         // Cream pixel-art panel matching PauseUI
         RectTransform panel = MakeRect("Panel", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 620f));
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 668f));
         var panelImage = panel.gameObject.AddComponent<Image>();
         panelImage.sprite = panelSprite;
         panelImage.type = Image.Type.Sliced;
@@ -92,9 +92,16 @@ public static class GameOverPrefabBuilder
         TMP_Text mistakesValue = CreateStatRow(statsContainer, "Row_Mistakes", "Lỗi", "0/3 (hỏng 0, vỡ 0)", font);
         TMP_Text moneyValue = CreateStatRow(statsContainer, "Row_Money", "Tiền", "0", font);
 
+        // Star rank / personal best banner
+        TMP_Text rankText = CreateText("RankBanner", panel, font, string.Empty, 20f,
+            new Color32(143, 75, 20, 255), FontStyles.Bold, TextAlignmentOptions.Center,
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+            new Vector2(0f, -328f), new Vector2(460f, 28f));
+        rankText.gameObject.SetActive(false);
+
         // Vertical buttons container matching PauseUI
         RectTransform buttonsContainer = MakeRect("ButtonsContainer", panel, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-            new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(300f, 216f));
+            new Vector2(0.5f, 1f), new Vector2(0f, -372f), new Vector2(300f, 216f));
         var buttonsLayout = buttonsContainer.gameObject.AddComponent<VerticalLayoutGroup>();
         buttonsLayout.spacing = 12f;
         buttonsLayout.childAlignment = TextAnchor.UpperCenter;
@@ -111,7 +118,7 @@ public static class GameOverPrefabBuilder
         TMP_Text noticeText = CreateText("NextLevelNotice", panel, font, "Chưa có màn tiếp theo.", 18f,
             new Color32(117, 64, 37, 255), FontStyles.Bold, TextAlignmentOptions.Center,
             new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-            new Vector2(0f, -568f), new Vector2(470f, 28f));
+            new Vector2(0f, -604f), new Vector2(470f, 28f));
         noticeText.gameObject.SetActive(false);
 
         overlay.gameObject.SetActive(false);
@@ -129,6 +136,7 @@ public static class GameOverPrefabBuilder
         so.FindProperty("pendingValueText").objectReferenceValue = pendingValue;
         so.FindProperty("mistakesValueText").objectReferenceValue = mistakesValue;
         so.FindProperty("moneyValueText").objectReferenceValue = moneyValue;
+        so.FindProperty("rankText").objectReferenceValue = rankText;
         so.FindProperty("retryButton").objectReferenceValue = retryBtn;
         so.FindProperty("nextLevelButton").objectReferenceValue = nextLevelBtn;
         so.FindProperty("mainMenuButton").objectReferenceValue = mainMenuBtn;

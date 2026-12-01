@@ -38,6 +38,7 @@ public class GameOverAndShelfTests
             var nextLevelButton = so.FindProperty("nextLevelButton").objectReferenceValue as Button;
             var mainMenuButton = so.FindProperty("mainMenuButton").objectReferenceValue as Button;
             var noticeText = so.FindProperty("nextLevelNotice").objectReferenceValue as TMP_Text;
+            var rankText = so.FindProperty("rankText").objectReferenceValue as TMP_Text;
 
             Assert.IsNotNull(titleImage);
             Assert.IsNotNull(winSprite);
@@ -51,13 +52,20 @@ public class GameOverAndShelfTests
             Assert.IsNotNull(nextLevelButton);
             Assert.IsNotNull(mainMenuButton);
             Assert.IsNotNull(noticeText);
+            Assert.IsNotNull(rankText);
 
             instance.ShowResult(true, string.Empty, "10/10", "0", "1/3 (hỏng 1, vỡ 0)", "50");
             Assert.AreEqual(winSprite, titleImage.sprite);
             Assert.IsFalse(reasonText.gameObject.activeSelf);
             Assert.IsTrue(nextLevelButton.gameObject.activeSelf);
+            Assert.IsFalse(rankText.gameObject.activeSelf);
             Assert.AreEqual("10/10", deliveredText.text);
             Assert.AreEqual("50", moneyText.text);
+
+            instance.ShowResult(true, string.Empty, "18 bát", "0", "1/5 (hỏng 1, vỡ 0)", "135", false, "★ 2/3  |  Kỷ lục: 135 xu");
+            Assert.IsFalse(nextLevelButton.gameObject.activeSelf);
+            Assert.IsTrue(rankText.gameObject.activeSelf);
+            Assert.AreEqual("★ 2/3  |  Kỷ lục: 135 xu", rankText.text);
 
             instance.ShowNextLevelNotice();
             Assert.IsTrue(noticeText.gameObject.activeSelf);

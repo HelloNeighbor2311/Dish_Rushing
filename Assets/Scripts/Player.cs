@@ -36,8 +36,11 @@ public class Player : MonoBehaviour
         if (moveInput == Vector2.zero)
         {
             animator.SetBool("isWalking", false);
+            animator.speed = 1f;
             return;
         }
+        int bowls = interactor != null ? interactor.CarriedBowls : 0;
+        animator.speed = Mathf.Clamp(1f - slowdownPerBowl * bowls, 0.4f, 1f);
         animator.SetBool("isWalking", true);
         animator.SetFloat("InputX", moveInput.x);
         animator.SetFloat("InputY", moveInput.y);

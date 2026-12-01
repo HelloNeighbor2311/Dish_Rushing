@@ -11,8 +11,16 @@ public class HudStats : MonoBehaviour
     [SerializeField] private TMP_Text deliveryText;
     [SerializeField] private Image staminaFill;
     [SerializeField] private TMP_Text staminaText;
+    [SerializeField] private TMP_Text rushBonusBanner;
     private Player player;
     private PlayerInteractor interactor;
+    private LevelConfigSO levelConfig;
+
+    public void Configure(LevelConfigSO config)
+    {
+        levelConfig = config;
+        if (GameManager.Instance != null) Refresh();
+    }
 
     private void Start()
     {
@@ -65,9 +73,17 @@ public class HudStats : MonoBehaviour
     private void Refresh()
     {
         var manager = GameManager.Instance;
-        moneyText.text = manager.Money.ToString();
+        LevelConfigSO activeLevel = levelConfig != null ? levelConfig : GameSessionState.CurrentLevel;
+        bool isRushHour = activeLevel != null && activeLevel.mode == ShiftMode.RushHour;
+        moneyText.text = isRushHour ? $"{manager.Money}/{activeLevel.targetWinMoney} xu" : manager.Money.ToString();
         needWashingText.text = $"Cần rửa: {manager.BowlsToWash}";
         if (deliveryText != null) deliveryText.text = $"Chờ giao: {manager.PendingDelivery}  |  Đã giao: {manager.DeliveredBowls}";
         if (brokenBowlText != null) brokenBowlText.text = $"Lỗi: {manager.TotalMistakes} (hỏng {manager.RejectedBowls}, vỡ {manager.BrokenBowls})";
+        if (rushBonusBanner != null)
+        {
+            bool showBonus = isRushHour && manager.BonusPerBowl > 0;
+            rushBonusBanner.gameObject.SetActive(showBonus);
+            if (showBonus) rushBonusBanner.text = $"GIỜ VÀNG: +{manager.BonusPerBowl} XU/BÁT!";
+        }
     }
 }

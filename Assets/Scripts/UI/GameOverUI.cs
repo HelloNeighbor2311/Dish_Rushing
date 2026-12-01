@@ -10,7 +10,8 @@ public sealed class GameOverUI : MonoBehaviour
     {
         None,
         TimeExpired,
-        TooManyMistakes
+        TooManyMistakes,
+        QuotaNotMet
     }
 
     private const string PrefabResourcePath = "GameOverUI";
@@ -22,6 +23,7 @@ public sealed class GameOverUI : MonoBehaviour
     [SerializeField] private CountDownTime shiftTimer;
 
     private bool isGameOver;
+    private LevelConfigSO levelConfig;
     private TutorialController tutorial;
     private GameOverView view;
     private AudioSource resultAudio;
@@ -29,6 +31,14 @@ public sealed class GameOverUI : MonoBehaviour
     private AudioClip loseClip;
     private Sprite fireworkSprite;
     private Coroutine fireworksRoutine;
+
+    public void Configure(LevelConfigSO config)
+    {
+        if (config == null) return;
+        levelConfig = config;
+        requiredCleanBowls = Mathf.Max(0, config.requiredCleanBowls);
+        allowedMistakes = Mathf.Max(0, config.allowedMistakes);
+    }
 
     private void Start()
     {
@@ -74,18 +84,40 @@ public sealed class GameOverUI : MonoBehaviour
         if (isGameOver || (tutorial != null && tutorial.IsHoldingShift)) return;
 
         var manager = GameManager.Instance;
+        LevelConfigSO activeLevel = ActiveLevel();
+        bool endsOnQuota = activeLevel == null || activeLevel.shiftEndsOnQuota;
+
         if (shiftTimer != null && shiftTimer.TimeRemaining <= 0f)
-            EndShift(false, FailureReason.TimeExpired);
+            EvaluateTimeExpired();
         else if (manager.TotalMistakes > allowedMistakes)
             EndShift(false, FailureReason.TooManyMistakes);
-        else if (manager.DeliveredBowls >= requiredCleanBowls)
+        else if (endsOnQuota && manager.DeliveredBowls >= requiredCleanBowls)
             EndShift(true, FailureReason.None);
     }
 
     private void OnTimeFinished()
     {
-        if (!isGameOver) EndShift(false, FailureReason.TimeExpired);
+        EvaluateTimeExpired();
     }
+
+    private void EvaluateTimeExpired()
+    {
+        if (isGameOver) return;
+        var manager = GameManager.Instance;
+        LevelConfigSO activeLevel = ActiveLevel();
+
+        if (activeLevel != null && activeLevel.mode == ShiftMode.RushHour)
+        {
+            bool won = manager != null && manager.Money >= activeLevel.targetWinMoney;
+            EndShift(won, won ? FailureReason.None : FailureReason.QuotaNotMet);
+        }
+        else
+        {
+            EndShift(false, FailureReason.TimeExpired);
+        }
+    }
+
+    private LevelConfigSO ActiveLevel() => levelConfig != null ? levelConfig : GameSessionState.CurrentLevel;
 
     private void EndShift(bool won, FailureReason failureReason)
     {
@@ -99,36 +131,64 @@ public sealed class GameOverUI : MonoBehaviour
         if (GameInput.instance != null)
             GameInput.instance.enabled = false;
 
+        AudioManager.Instance?.StopAmbience(0.4f);
+
         if (view == null)
             InitializeView();
+
+        LevelConfigSO activeLevel = ActiveLevel();
+        bool endsOnQuota = activeLevel == null || activeLevel.shiftEndsOnQuota;
+        bool isRushHour = activeLevel != null && activeLevel.mode == ShiftMode.RushHour;
 
         string reasonLine = failureReason switch
         {
             FailureReason.TimeExpired => "Hết giờ trước khi giao đủ bát.",
             FailureReason.TooManyMistakes => "Quá số lỗi cho phép.",
+            FailureReason.QuotaNotMet => $"Chưa đạt chỉ tiêu giờ cao điểm ({manager.Money}/{(activeLevel != null ? activeLevel.targetWinMoney : 0)} xu).",
             _ => string.Empty
         };
+
+        string deliveredDisplay = endsOnQuota
+            ? $"{manager.DeliveredBowls}/{requiredCleanBowls}"
+            : $"{manager.DeliveredBowls} bát";
+
+        string rankOrBestText = string.Empty;
+        if (won && !isRushHour)
+        {
+            GameSessionState.UnlockRushHour();
+        }
+        else if (won && isRushHour)
+        {
+            int stars = GameSessionState.CalculateRushHourStars(manager.Money, activeLevel);
+            bool newBest = GameSessionState.RecordRushHourWin(manager.Money, stars, out int bestMoney, out _);
+            rankOrBestText = $"★ {stars}/3  |  Kỷ lục: {bestMoney} xu  |  Hoàn thành toàn bộ ca làm!" +
+                             (newBest ? " (KỶ LỤC MỚI!)" : string.Empty);
+        }
 
         if (view != null)
         {
             view.ShowResult(
                 won,
                 reasonLine,
-                $"{manager.DeliveredBowls}/{requiredCleanBowls}",
+                deliveredDisplay,
                 manager.PendingDelivery.ToString(),
                 $"{manager.TotalMistakes}/{allowedMistakes} (hỏng {manager.RejectedBowls}, vỡ {manager.BrokenBowls})",
-                manager.Money.ToString());
+                manager.Money.ToString(),
+                GameSessionState.HasNextLevel,
+                rankOrBestText);
         }
 
-        if (won)
+        AudioClip clip = won ? winClip : loseClip;
+        if (clip != null)
         {
-            if (resultAudio != null && winClip != null) resultAudio.PlayOneShot(winClip);
-            if (view != null && view.FireworksLayer != null) fireworksRoutine = StartCoroutine(PlayFireworks());
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlaySfx(clip, 1f, 1f, 1f, 0f, ignoreListenerPause: true);
+            else if (resultAudio != null)
+                resultAudio.PlayOneShot(clip);
         }
-        else
-        {
-            if (resultAudio != null && loseClip != null) resultAudio.PlayOneShot(loseClip);
-        }
+
+        if (won && view != null && view.FireworksLayer != null)
+            fireworksRoutine = StartCoroutine(PlayFireworks());
     }
 
     private void InitializeView()
@@ -143,11 +203,11 @@ public sealed class GameOverUI : MonoBehaviour
             }
             view = Instantiate(prefab);
             view.name = "GameOverUI";
-            view.BindButtons(RestartGame, view.ShowNextLevelNotice, ReturnToMenu);
+            view.BindButtons(RestartGame, GoToNextLevel, ReturnToMenu);
             view.Hide();
         }
 
-        if (resultAudio == null)
+        if (AudioManager.Instance == null && resultAudio == null)
         {
             resultAudio = view.gameObject.AddComponent<AudioSource>();
             resultAudio.playOnAwake = false;
@@ -161,6 +221,15 @@ public sealed class GameOverUI : MonoBehaviour
             loseClip = CreateResultClip("GameOverLoseCue", new[] { 392f, 329.63f, 261.63f, 196f }, 0.27f, false);
         if (fireworkSprite == null)
             fireworkSprite = CreateFireworkSprite();
+    }
+
+    private void GoToNextLevel()
+    {
+        Time.timeScale = 1f;
+        if (GameSessionState.AdvanceToNextLevel())
+            SceneLoader.LoadScene(SceneLoader.SceneEnum.GamePlay);
+        else if (view != null)
+            view.ShowNextLevelNotice();
     }
 
     private IEnumerator PlayFireworks()
@@ -282,6 +351,7 @@ public sealed class GameOverUI : MonoBehaviour
 
     private static void ReturnToMenu()
     {
+        AudioManager.Instance?.StopAmbience(0f);
         Time.timeScale = 1f;
         SceneLoader.LoadScene(SceneLoader.SceneEnum.MainMenu);
     }
