@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3b51765f04074b4ea6cc612e5a29879, type: 3}
+  m_Name: Level_RushHour
+  m_EditorClassIdentifier: Assembly-CSharp::LevelConfigSO
+  levelId: rush_hour
+  displayName: "Gi\u1EDD Cao \u0110i\u1EC3m"
+  mode: 1
+  durationSeconds: 150
+  useRushTimerSkin: 1
+  timerBadgeText: "GI\u1EDC CAO \u0110I\u1EC2M"
+  shiftEndsOnQuota: 0
+  requiredCleanBowls: 0
+  targetWinMoney: 80
+  twoStarMoney: 130
+  threeStarMoney: 180
+  allowedMistakes: 5
+  infiniteSpawn: 1
+  finiteSpawnCount: 0
+  initialSpawnInterval: 1.2
+  minSpawnInterval: 0.7
+  maxActiveDirtyStacks: 11
+  bowlWeights:
+  - bowl: {fileID: 11400000, guid: b08390ef36ea9ef469f5e7851af6417b, type: 2}
+    weight: 0.1
+  - bowl: {fileID: 11400000, guid: 38995bb7e39b39a43bf7a5665d8a96a7, type: 2}
+    weight: 0.3
+  - bowl: {fileID: 11400000, guid: 98542e25975df184a895623196361c21, type: 2}
+    weight: 0.35
+  - bowl: {fileID: 11400000, guid: beb1c11d48419a645b354a98866667d8, type: 2}
+    weight: 0.25
+  customerSpawnInterval: 1.6
+  customerBehavior:
+    walkSpeed: 2.6
+    idleChance: 0.15
+    idleSeconds: {x: 0.5, y: 1.2}
+    seatedSeconds: {x: 4, y: 9}
+    stayUntilEndChance: 0.05
+  ownerGlobalCooldown: 3.5
+  ownerPerKindCooldown: 8
+  ownerPileUpThreshold: 8
+  ownerTimeLowSeconds: 30
+  chefOfferAtSeconds:
+  - 15
+  - 45
+  - 75
+  - 105
+  - 135
+  chefStaminaRecovery: 45
+  enableRushWaveEvents: 1
+  skipTutorial: 1
+  bgmTrack: {fileID: 11400000, guid: 47ec0e4eb461a7a44a708f997a977fa6, type: 2}
+  ambientBedClip: {fileID: 8300000, guid: add73881cfa98c043b69e0881b2eee38, type: 3}
+  enableRushAmbience: 1

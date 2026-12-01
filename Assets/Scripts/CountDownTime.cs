@@ -11,6 +11,7 @@ public class CountDownTime : MonoBehaviour
     [Header("UI")]
     public Image timerFill;
     public TMP_Text timerText;
+    [SerializeField] private TMP_Text rushHourBadge;
 
     [Header("Timer Colors")]
     public Color normalColor = new Color32(54, 201, 165, 255);
@@ -19,9 +20,38 @@ public class CountDownTime : MonoBehaviour
 
     private bool isRunning = true;
     private bool held;
+    private bool useRushPulse;
+    private Vector3 baseTimerScale = Vector3.one;
     public event System.Action Finished;
 
     public float TimeRemaining => timeRemaining;
+
+    public void Configure(LevelConfigSO config)
+    {
+        if (config == null) return;
+        totalTime = Mathf.Max(1f, config.durationSeconds);
+        timeRemaining = totalTime;
+        useRushPulse = config.useRushTimerSkin;
+
+        if (config.useRushTimerSkin)
+        {
+            normalColor = new Color32(255, 138, 0, 255);
+            warningColor = new Color32(255, 61, 0, 255);
+            dangerColor = new Color32(213, 0, 0, 255);
+        }
+
+        if (rushHourBadge != null)
+        {
+            bool showBadge = config.useRushTimerSkin && !string.IsNullOrEmpty(config.timerBadgeText);
+            rushHourBadge.text = showBadge ? config.timerBadgeText : string.Empty;
+            if (rushHourBadge.transform.parent != null && rushHourBadge.transform.parent.name == "RushHourBadge")
+                rushHourBadge.transform.parent.gameObject.SetActive(showBadge);
+            else
+                rushHourBadge.gameObject.SetActive(showBadge);
+        }
+
+        UpdateTimerUI();
+    }
 
     /// <summary>Keeps the clock at full time until Release. Call before Start (e.g. from another Awake).</summary>
     public void Hold() { held = true; }
@@ -31,6 +61,7 @@ public class CountDownTime : MonoBehaviour
     void Awake()
     {
         timeRemaining = totalTime;
+        if (timerText != null) baseTimerScale = timerText.rectTransform.localScale;
     }
 
     void Start()
@@ -76,14 +107,25 @@ public class CountDownTime : MonoBehaviour
         if (progress > 0.5f)
         {
             timerFill.color = normalColor;
+            timerText.rectTransform.localScale = baseTimerScale;
         }
         else if (progress > 0.2f)
         {
             timerFill.color = warningColor;
+            timerText.rectTransform.localScale = baseTimerScale;
         }
         else
         {
             timerFill.color = dangerColor;
+            if (useRushPulse && timeRemaining > 0f)
+            {
+                float pulse = 1f + 0.06f * (0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 4f));
+                timerText.rectTransform.localScale = baseTimerScale * pulse;
+            }
+            else
+            {
+                timerText.rectTransform.localScale = baseTimerScale;
+            }
         }
 
         // Hiển thị phút và giây

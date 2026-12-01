@@ -24,6 +24,7 @@ public sealed class GameOverView : MonoBehaviour
     [SerializeField] private TMP_Text pendingValueText;
     [SerializeField] private TMP_Text mistakesValueText;
     [SerializeField] private TMP_Text moneyValueText;
+    [SerializeField] private TMP_Text rankText;
 
     [Header("Buttons & Notice")]
     [SerializeField] private Button retryButton;
@@ -45,11 +46,15 @@ public sealed class GameOverView : MonoBehaviour
             string pending = pendingValueText != null ? pendingValueText.text : string.Empty;
             string mistakes = mistakesValueText != null ? mistakesValueText.text : string.Empty;
             string money = moneyValueText != null ? moneyValueText.text : string.Empty;
+            string rank = rankText != null && rankText.gameObject.activeSelf && !string.IsNullOrEmpty(rankText.text)
+                ? "\n" + rankText.text
+                : string.Empty;
             return reason +
                    $"Đã giao: {delivered}\n" +
                    $"Chờ giao: {pending}\n" +
                    $"Lỗi: {mistakes}\n" +
-                   $"Tiền: {money}";
+                   $"Tiền: {money}" +
+                   rank;
         }
     }
 
@@ -76,6 +81,12 @@ public sealed class GameOverView : MonoBehaviour
 
     public void ShowResult(bool won, string reasonLine, string delivered, string pending, string mistakes, string money)
     {
+        ShowResult(won, reasonLine, delivered, pending, mistakes, money, won, string.Empty);
+    }
+
+    public void ShowResult(bool won, string reasonLine, string delivered, string pending, string mistakes, string money,
+        bool hasNextLevel, string rankOrBestText)
+    {
         if (titleImage != null)
             titleImage.sprite = won ? winTitleSprite : loseTitleSprite;
 
@@ -91,8 +102,15 @@ public sealed class GameOverView : MonoBehaviour
         if (mistakesValueText != null) mistakesValueText.text = mistakes;
         if (moneyValueText != null) moneyValueText.text = money;
 
+        if (rankText != null)
+        {
+            bool hasRank = !string.IsNullOrEmpty(rankOrBestText);
+            rankText.text = hasRank ? rankOrBestText : string.Empty;
+            rankText.gameObject.SetActive(hasRank);
+        }
+
         if (nextLevelButton != null)
-            nextLevelButton.gameObject.SetActive(won);
+            nextLevelButton.gameObject.SetActive(won && hasNextLevel);
 
         if (nextLevelNotice != null)
             nextLevelNotice.gameObject.SetActive(false);

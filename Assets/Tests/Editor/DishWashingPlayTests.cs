@@ -85,7 +85,8 @@ public class DishWashingPlayTests
         DishWashingMode.CloseCurrent();
         yield return null;
         Interact.Invoke(player, new object[] { false });
-        Assert.That(DishWashingMode.IsOpen, Is.True);
+        Assert.That(DishWashingMode.IsOpen, Is.True,
+            () => $"Reopen Interact failed! CanInteractNow={CanInteractNow.Invoke(player, null)}, IsUIMode={InputModeManager.instance?.IsUIMode}, DialogueOpen={DialogueBox.IsOpen}, DirtyBowls={station.DirtyBowls}, Nearest={FindTarget.Invoke(player, new object[] { null, false })}");
         Assert.That(station.CurrentMask, Is.SameAs(dryMask));
         Assert.That(station.CurrentBowl.IsRinsed, Is.True);
         Assert.That(game.TotalMistakes, Is.Zero);

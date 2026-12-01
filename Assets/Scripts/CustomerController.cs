@@ -24,6 +24,15 @@ public sealed class CustomerController : MonoBehaviour
     private bool blocked;
     public GuestState State { get; private set; }
 
+    public void ApplyBehavior(CustomerBehaviorConfig behavior)
+    {
+        walkSpeed = Mathf.Max(0.1f, behavior.walkSpeed);
+        idleChance = Mathf.Clamp01(behavior.idleChance);
+        idleSeconds = behavior.idleSeconds;
+        seatedSeconds = behavior.seatedSeconds;
+        stayUntilEndChance = Mathf.Clamp01(behavior.stayUntilEndChance);
+    }
+
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();

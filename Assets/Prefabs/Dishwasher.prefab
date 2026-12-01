@@ -151,4 +151,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a6bf8dac8b536c4c807cd02219506ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Dishwasher
-  capacity: 1

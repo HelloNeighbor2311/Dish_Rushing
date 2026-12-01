@@ -1,8 +1,11 @@
+using System;
 using UnityEngine;
 
 public class DishPickup : MonoBehaviour, IInteractable
 {
     [SerializeField] private int bowlCount = 1;
+
+    public event Action<DishPickup> PickedUp;
 
     public int BowlCount => bowlCount;
     public Sprite Sprite => GetComponent<SpriteRenderer>().sprite;
@@ -29,6 +32,8 @@ public class DishPickup : MonoBehaviour, IInteractable
     public void Interact(PlayerInteractor player)
     {
         if (!CanInteract(player)) return;
+        transform.SetParent(null, true);
+        PickedUp?.Invoke(this);
         player.AddDish(this);
         // SetActive rather than Destroy: the collider must disappear this frame so the dish can't be taken twice.
         gameObject.SetActive(false);

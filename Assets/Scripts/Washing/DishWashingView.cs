@@ -20,6 +20,8 @@ public class DishWashingView : MonoBehaviour
     [SerializeField] private Button closeButton;
     [SerializeField] private Image rinseFill;
     [SerializeField] private TMP_Text rinseLabel;
+    [SerializeField] private DishWashingVfxController vfxController;
+    [SerializeField] private MusicBeatClock beatClock;
 
     [Header("Scrubbing (in dirt-grid pixels, grid is 128 wide)")]
     [SerializeField] private float brushRadius = 9f;
@@ -59,6 +61,8 @@ public class DishWashingView : MonoBehaviour
         dirtPixels = new Color32[DirtMask.Size * DirtMask.Size];
         dirtImage.texture = dirtTexture;
         closeButton.onClick.AddListener(OnCloseClicked);
+        if (vfxController == null) vfxController = GetComponentInChildren<DishWashingVfxController>(true);
+        if (beatClock == null) beatClock = GetComponent<MusicBeatClock>() ?? gameObject.AddComponent<MusicBeatClock>();
     }
 
     private void OnDestroy()
@@ -74,6 +78,9 @@ public class DishWashingView : MonoBehaviour
         stroking = false;
         closeAt = -1f;
         feedbackText.text = "";
+        beatClock?.ResetBeatConsumption();
+        vfxController?.ResetAll();
+        AudioManager.Instance?.SetAmbientDuck(true);
         gameObject.SetActive(true);
         Refresh();
     }
@@ -81,6 +88,8 @@ public class DishWashingView : MonoBehaviour
     public void Hide()
     {
         rinseStartedAt = -1;
+        vfxController?.ResetAll();
+        AudioManager.Instance?.SetAmbientDuck(false);
         gameObject.SetActive(false);
     }
 
@@ -136,6 +145,8 @@ public class DishWashingView : MonoBehaviour
         if (mouse.rightButton.wasReleasedThisFrame)
         {
             dishwasher.CurrentBowl.Rinse(duration);
+            if (dishwasher.CurrentBowl.IsPerfectRinse)
+                vfxController?.PlayPerfectRinse();
             rinseStartedAt = -1;
             UpdateProgress();
             RefreshRinse();
@@ -177,8 +188,13 @@ public class DishWashingView : MonoBehaviour
                 samples[i] = 0.18f * Mathf.Sin(2f * Mathf.PI * 960f * i / sampleRate) * (1f - (float)i / samples.Length);
             rinseCue = AudioClip.Create("Rinse timing cue", samples.Length, 1, sampleRate, false);
             rinseCue.SetData(samples, 0);
-            rinseAudio = gameObject.AddComponent<AudioSource>();
         }
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlaySfx(rinseCue, 0.7f, 1f, 1f, 0f, ignoreListenerPause: true);
+            return;
+        }
+        if (rinseAudio == null) rinseAudio = gameObject.AddComponent<AudioSource>();
         rinseAudio.PlayOneShot(rinseCue);
     }
 
@@ -215,10 +231,16 @@ public class DishWashingView : MonoBehaviour
         }
 
         bool wasRinsed = dishwasher.CurrentBowl.IsRinsed;
-        bool changed = dishwasher.Scrub(point, brushRadius, brushStrength, brushSpacing, !stroking);
+        bool hasSoap = dishwasher.CurrentBowl.HasSoap;
+        float beatAccuracy = 0f;
+        bool canBeat = hasSoap && beatClock != null && beatClock.IsOnBeat(out beatAccuracy);
+        int effectiveStrength = canBeat ? brushStrength + 20 : brushStrength;
+        bool changed = dishwasher.Scrub(point, brushRadius, effectiveStrength, brushSpacing, !stroking);
         stroking = true;
         if (changed)
         {
+            bool beatHit = canBeat && beatClock.TryConsumeCurrentBeat();
+            vfxController?.PlayScrub(local, hasSoap, beatHit, beatAccuracy);
             UploadDirt();
             UpdateProgress();
             RefreshCounter();

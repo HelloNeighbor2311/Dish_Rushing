@@ -23,9 +23,19 @@ public sealed class ChefNpc : MonoBehaviour, IInteractable
     public bool CanUseDrink => helpEnabled && !shiftEnded && Time.timeScale > 0f && recipient != null &&
         recipient.StaminaRatio < 0.999f && Drinks > 0;
 
+    public void Configure(LevelConfigSO config)
+    {
+        if (config == null) return;
+        if (config.chefOfferAtSeconds != null && config.chefOfferAtSeconds.Length > 0)
+            offerAtSeconds = config.chefOfferAtSeconds;
+        staminaRecovery = Mathf.Max(1f, config.chefStaminaRecovery);
+        supply = new ChefHelpSupply(offerAtSeconds, offerDuration);
+    }
+
     private void Awake()
     {
-        supply = new ChefHelpSupply(offerAtSeconds, offerDuration);
+        if (supply == null)
+            supply = new ChefHelpSupply(offerAtSeconds, offerDuration);
     }
 
     private void Start()

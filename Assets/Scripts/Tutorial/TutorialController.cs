@@ -53,7 +53,12 @@ public sealed class TutorialController : MonoBehaviour
 
     private void Awake()
     {
-        if (TutorialProgress.IsDone) return;
+        bool skipByLevel = GameSessionState.CurrentLevel != null && GameSessionState.CurrentLevel.skipTutorial;
+        if (TutorialProgress.IsDone || skipByLevel)
+        {
+            if (owner != null) owner.Silenced = false;
+            return;
+        }
         // Must run before the other components' Start, which is why it lives in Awake.
         holdingShift = true;
         timer.Hold();

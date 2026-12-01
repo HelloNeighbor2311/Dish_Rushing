@@ -31,9 +31,20 @@ public sealed class OwnerNpc : MonoBehaviour, IInteractable
 
     public event Action ReplayTutorialRequested;
 
+    public void Configure(LevelConfigSO config)
+    {
+        if (config == null) return;
+        globalCooldown = Mathf.Max(0f, config.ownerGlobalCooldown);
+        perKindCooldown = Mathf.Max(0f, config.ownerPerKindCooldown);
+        pileUpThreshold = Mathf.Max(1, config.ownerPileUpThreshold);
+        timeLowSeconds = Mathf.Max(0f, config.ownerTimeLowSeconds);
+        scheduler = new BarkScheduler(globalCooldown, perKindCooldown);
+    }
+
     private void Awake()
     {
-        scheduler = new BarkScheduler(globalCooldown, perKindCooldown);
+        if (scheduler == null)
+            scheduler = new BarkScheduler(globalCooldown, perKindCooldown);
     }
 
     private void Start()
