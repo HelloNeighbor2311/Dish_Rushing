@@ -128,6 +128,13 @@ public class DishWashingPlayTests
             yield return null;
         Assert.That(DishWashingMode.IsOpen, Is.False, "A full station must return control so the clean stack can be collected.");
         yield return null;
+        var carryLimit = typeof(PlayerInteractor).GetField("maxCarriedBowls", PrivateInstance);
+        int originalLimit = player.MaxCarriedBowls;
+        carryLimit.SetValue(player, 2);
+        Assert.That(station.TryCollect(player), Is.False);
+        Assert.That(station.WaitingBowls, Is.EqualTo(4));
+        Assert.That(player.CarriedBowls, Is.Zero);
+        carryLimit.SetValue(player, originalLimit);
         Interact.Invoke(player, new object[] { true });
         Assert.That(player.CarriedBowls, Is.EqualTo(4));
         Assert.That(game.PendingDelivery, Is.EqualTo(4));
