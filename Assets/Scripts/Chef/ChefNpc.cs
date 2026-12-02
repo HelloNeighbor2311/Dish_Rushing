@@ -26,6 +26,7 @@ public sealed class ChefNpc : MonoBehaviour, IInteractable
     public void Configure(LevelConfigSO config)
     {
         if (config == null) return;
+        helpEnabled = config.chefHelpEnabled;
         if (config.chefOfferAtSeconds != null && config.chefOfferAtSeconds.Length > 0)
             offerAtSeconds = config.chefOfferAtSeconds;
         staminaRecovery = Mathf.Max(1f, config.chefStaminaRecovery);

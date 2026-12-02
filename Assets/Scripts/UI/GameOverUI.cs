@@ -87,6 +87,11 @@ public sealed class GameOverUI : MonoBehaviour
         LevelConfigSO activeLevel = ActiveLevel();
         bool endsOnQuota = activeLevel == null || activeLevel.shiftEndsOnQuota;
 
+        if (activeLevel != null && activeLevel.mode == ShiftMode.Hell)
+        {
+            EvaluateHell(activeLevel);
+            return;
+        }
         if (shiftTimer != null && shiftTimer.TimeRemaining <= 0f)
             EvaluateTimeExpired();
         else if (manager.TotalMistakes > allowedMistakes)
@@ -106,7 +111,11 @@ public sealed class GameOverUI : MonoBehaviour
         var manager = GameManager.Instance;
         LevelConfigSO activeLevel = ActiveLevel();
 
-        if (activeLevel != null && activeLevel.mode == ShiftMode.RushHour)
+        if (activeLevel != null && activeLevel.mode == ShiftMode.Hell)
+        {
+            EvaluateHell(activeLevel);
+        }
+        else if (activeLevel != null && activeLevel.mode == ShiftMode.RushHour)
         {
             bool won = manager != null && manager.Money >= activeLevel.targetWinMoney;
             EndShift(won, won ? FailureReason.None : FailureReason.QuotaNotMet);
@@ -117,6 +126,18 @@ public sealed class GameOverUI : MonoBehaviour
         }
     }
 
+    private void EvaluateHell(LevelConfigSO level)
+    {
+        var manager = GameManager.Instance;
+        if (manager == null) return;
+        var result = HellShiftRules.Evaluate(manager.DeliveredBowls, requiredCleanBowls,
+            manager.BrokenBowls, allowedMistakes, shiftTimer != null ? shiftTimer.TimeRemaining : 0f);
+        if (result == HellShiftRules.Result.InProgress) return;
+        EndShift(result == HellShiftRules.Result.Won,
+            result == HellShiftRules.Result.TooManyBroken ? FailureReason.TooManyMistakes :
+            result == HellShiftRules.Result.TimeExpired ? FailureReason.TimeExpired : FailureReason.None);
+    }
+
     private LevelConfigSO ActiveLevel() => levelConfig != null ? levelConfig : GameSessionState.CurrentLevel;
 
     private void EndShift(bool won, FailureReason failureReason)
@@ -125,6 +146,7 @@ public sealed class GameOverUI : MonoBehaviour
         var manager = GameManager.Instance;
         manager.MarkShiftEnded();
         DishWashingMode.CloseCurrent();
+        if (ActiveLevel() != null && ActiveLevel().mode == ShiftMode.Hell) DialogueBox.Close();
         Time.timeScale = 0f;
         if (InputModeManager.instance != null)
             InputModeManager.instance.EnterUIMode();
@@ -152,16 +174,25 @@ public sealed class GameOverUI : MonoBehaviour
             ? $"{manager.DeliveredBowls}/{requiredCleanBowls}"
             : $"{manager.DeliveredBowls} bát";
 
+        bool isHell = activeLevel != null && activeLevel.mode == ShiftMode.Hell;
+        if (isHell && failureReason == FailureReason.TooManyMistakes)
+            reasonLine = "Hell: đã vượt giới hạn bát vỡ.";
         string rankOrBestText = string.Empty;
-        if (won && !isRushHour)
+        if (won && isHell)
+        {
+            GameSessionState.CompleteHell();
+            rankOrBestText = "HOÀN THÀNH HELL • Kết thúc chuỗi ca chính!";
+        }
+        else if (won && !isRushHour)
         {
             GameSessionState.UnlockRushHour();
         }
         else if (won && isRushHour)
         {
+            GameSessionState.UnlockHell();
             int stars = GameSessionState.CalculateRushHourStars(manager.Money, activeLevel);
             bool newBest = GameSessionState.RecordRushHourWin(manager.Money, stars, out int bestMoney, out _);
-            rankOrBestText = $"★ {stars}/3  |  Kỷ lục: {bestMoney} xu  |  Hoàn thành toàn bộ ca làm!" +
+            rankOrBestText = $"★ {stars}/3  |  Kỷ lục: {bestMoney} xu  |  Đã mở khóa ca Hell!" +
                              (newBest ? " (KỶ LỤC MỚI!)" : string.Empty);
         }
 
@@ -172,7 +203,8 @@ public sealed class GameOverUI : MonoBehaviour
                 reasonLine,
                 deliveredDisplay,
                 manager.PendingDelivery.ToString(),
-                $"{manager.TotalMistakes}/{allowedMistakes} (hỏng {manager.RejectedBowls}, vỡ {manager.BrokenBowls})",
+                isHell ? $"Vỡ {manager.BrokenBowls}/{allowedMistakes} (bát bẩn không tính tiến độ: {manager.RejectedBowls})" :
+                    $"{manager.TotalMistakes}/{allowedMistakes} (hỏng {manager.RejectedBowls}, vỡ {manager.BrokenBowls})",
                 manager.Money.ToString(),
                 GameSessionState.HasNextLevel,
                 rankOrBestText);

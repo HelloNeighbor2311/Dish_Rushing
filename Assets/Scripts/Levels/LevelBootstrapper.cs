@@ -42,6 +42,9 @@ public sealed class LevelBootstrapper : MonoBehaviour
         chefNpc?.Configure(activeLevel);
         gameOverUI?.Configure(activeLevel);
         hudStats?.Configure(activeLevel);
+        FindFirstObjectByType<Player>()?.Configure(activeLevel);
+        if (activeLevel.mode == ShiftMode.Hell)
+            gameObject.AddComponent<HellShiftDirector>().Configure(activeLevel);
 
         if (rushHourDirector != null)
             rushHourDirector.enabled = activeLevel.mode == ShiftMode.RushHour && activeLevel.enableRushWaveEvents;

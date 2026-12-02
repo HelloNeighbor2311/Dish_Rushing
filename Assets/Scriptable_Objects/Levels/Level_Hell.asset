@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3b51765f04074b4ea6cc612e5a29879, type: 3}
+  m_Name: Level_Hell
+  m_EditorClassIdentifier: Assembly-CSharp::LevelConfigSO
+  levelId: hell
+  displayName: "Hell - Ca Địa Ngục"
+  mode: 2
+  durationSeconds: 150
+  useRushTimerSkin: 1
+  timerBadgeText: HELL
+  shiftEndsOnQuota: 1
+  requiredCleanBowls: 18
+  targetWinMoney: 0
+  twoStarMoney: 130
+  threeStarMoney: 180
+  allowedMistakes: 1
+  infiniteSpawn: 0
+  finiteSpawnCount: 0
+  initialSpawnInterval: 2
+  minSpawnInterval: 2
+  maxActiveDirtyStacks: 12
+  bowlWeights:
+  - bowl: {fileID: 11400000, guid: b08390ef36ea9ef469f5e7851af6417b, type: 2}
+    weight: 0.1
+  - bowl: {fileID: 11400000, guid: 38995bb7e39b39a43bf7a5665d8a96a7, type: 2}
+    weight: 0.3
+  - bowl: {fileID: 11400000, guid: 98542e25975df184a895623196361c21, type: 2}
+    weight: 0.35
+  - bowl: {fileID: 11400000, guid: beb1c11d48419a645b354a98866667d8, type: 2}
+    weight: 0.25
+  customerSpawnInterval: 1.4
+  customerBehavior:
+    walkSpeed: 2.6
+    idleChance: 0.15
+    idleSeconds: {x: 0.5, y: 1.2}
+    seatedSeconds: {x: 4, y: 9}
+    stayUntilEndChance: 0.05
+  ownerGlobalCooldown: 3.5
+  ownerPerKindCooldown: 8
+  ownerPileUpThreshold: 8
+  ownerTimeLowSeconds: 30
+  chefOfferAtSeconds: []
+  chefStaminaRecovery: 40
+  enableRushWaveEvents: 0
+  skipTutorial: 1
+  bgmTrack: {fileID: 11400000, guid: c4a4a38d48354f4cbc37b52ea2f4a168, type: 2}
+  ambientBedClip: {fileID: 8300000, guid: 5c141b731c5a49ad83191ba41711b2ca, type: 3}
+  enableRushAmbience: 1
+  chefHelpEnabled: 0
+  carryingStaminaMultiplier: 1.2
+  hellInitialBowls: {x: 18, y: 20}
+  hellWarningClip: {fileID: 8300000, guid: b8906a253ba141f686ed986efb42c4fa, type: 3}

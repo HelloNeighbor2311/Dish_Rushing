@@ -8,6 +8,7 @@ public class Player : MonoBehaviour
 
     [Header("Carrying and stamina")]
     [SerializeField, Min(1f)] private float maxStamina = 100f;
+    [SerializeField, Min(0f)] private float baseMovementDrain = 1f;
     [SerializeField, Min(0f)] private float drainPerBowl = 2f;
     [SerializeField, Min(0f)] private float recoveryPerSecond = 18f;
     [SerializeField, Range(0f, 0.2f)] private float slowdownPerBowl = 0.05f;
@@ -16,6 +17,12 @@ public class Player : MonoBehaviour
     private float stamina;
     private float dropCooldown;
     private bool exhausted;
+    private float carryingStaminaMultiplier = 1f;
+
+    public void Configure(LevelConfigSO config)
+    {
+        carryingStaminaMultiplier = config != null ? Mathf.Max(0.1f, config.carryingStaminaMultiplier) : 1f;
+    }
     public float StaminaRatio => stamina / Mathf.Max(1f, maxStamina);
     public bool CanLiftBowls => stamina > 0f && !exhausted;
     public bool IsStaminaLow => StaminaRatio <= 0.2f;
@@ -33,6 +40,7 @@ public class Player : MonoBehaviour
     {
         moveInput = ReadMovement();
         UpdateStamina(Time.deltaTime);
+        moveInput = ReadMovement();
         if (moveInput == Vector2.zero)
         {
             animator.SetBool("isWalking", false);
@@ -56,7 +64,7 @@ public class Player : MonoBehaviour
 
     private Vector2 ReadMovement()
     {
-        if (Time.timeScale == 0f || DishWashingMode.IsOpen ||
+        if (exhausted || stamina <= 0f || Time.timeScale == 0f || DishWashingMode.IsOpen ||
             (InputModeManager.instance != null && InputModeManager.instance.IsUIMode) ||
             GameInput.instance == null) return Vector2.zero;
         return Vector2.ClampMagnitude(GameInput.instance.moveInput, 1f);
@@ -67,15 +75,20 @@ public class Player : MonoBehaviour
         if (seconds <= 0f) return;
         dropCooldown = Mathf.Max(0f, dropCooldown - seconds);
         int bowls = interactor != null ? interactor.CarriedBowls : 0;
-        if (bowls == 0 || moveInput.sqrMagnitude < 0.01f)
+        if (exhausted || moveInput.sqrMagnitude < 0.01f)
         {
             RestoreStamina(recoveryPerSecond * seconds);
             return;
         }
-        stamina = Mathf.Max(0f, stamina - drainPerBowl * bowls * seconds);
-        if (stamina <= 0f) exhausted = true;
+        stamina = Mathf.Max(0f, stamina - (baseMovementDrain + drainPerBowl * bowls * carryingStaminaMultiplier) * seconds);
+        if (stamina <= 0f)
+        {
+            exhausted = true;
+            moveInput = Vector2.zero;
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+        }
         int brokenCleanBowls = 0;
-        int brokenBowls = stamina <= 0f && dropCooldown <= 0f
+        int brokenBowls = bowls > 0 && stamina <= 0f && dropCooldown <= 0f
             ? interactor.BreakBowls(out brokenCleanBowls)
             : 0;
         if (brokenBowls > 0)
