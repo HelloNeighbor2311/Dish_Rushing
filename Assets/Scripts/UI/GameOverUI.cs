@@ -155,6 +155,8 @@ public sealed class GameOverUI : MonoBehaviour
         resultAudio.playOnAwake = false;
         resultAudio.spatialBlend = 0f;
         resultAudio.ignoreListenerPause = true;
+        if (SettingsMenuController.SFXOutputGroup != null)
+            resultAudio.outputAudioMixerGroup = SettingsMenuController.SFXOutputGroup;
         winClip = CreateResultClip("GameOverWinChime", new[] { 523.25f, 659.25f, 783.99f, 1046.5f, 783.99f, 1046.5f }, 0.17f, true);
         loseClip = CreateResultClip("GameOverLoseCue", new[] { 392f, 329.63f, 261.63f, 196f }, 0.27f, false);
         var canvas = canvasObject.GetComponent<Canvas>();

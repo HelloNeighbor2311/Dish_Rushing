@@ -16,6 +16,7 @@ public class GameManager : MonoBehaviour
     public int Money { get; private set; }
     public int BowlsToWash { get; private set; }
     public int BrokenBowls { get; private set; }
+    public int CleanBowls { get; private set; }
 
     public event Action Changed;
     /// <summary>Raised after a bowl is scored; true when it was clean.</summary>
@@ -59,6 +60,7 @@ public class GameManager : MonoBehaviour
     {
         int before = Money;
         Money = Mathf.Max(0, Money + (clean ? cleanReward : -dirtyPenalty));
+        if (clean) CleanBowls++;
         BowlsToWash = Mathf.Max(0, BowlsToWash - 1);
         Changed?.Invoke();
         BowlWashedEvent?.Invoke(clean);

@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 public class CountDownTime : MonoBehaviour
 {
+    private static Sprite solidFillSprite;
     [Header("Timer Settings")]
     public float totalTime = 120f;
     private float timeRemaining;
@@ -22,6 +23,30 @@ public class CountDownTime : MonoBehaviour
     public event System.Action Finished;
 
     public float TimeRemaining => timeRemaining;
+
+    private void Awake()
+    {
+        ConfigureFillImage(timerFill);
+    }
+
+    internal static void ConfigureFillImage(Image image)
+    {
+        if (image == null) return;
+        if (solidFillSprite == null)
+        {
+            solidFillSprite = Sprite.Create(Texture2D.whiteTexture,
+                new Rect(0f, 0f, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height),
+                new Vector2(0.5f, 0.5f), 100f);
+            solidFillSprite.name = "Runtime HUD Fill Sprite";
+            solidFillSprite.hideFlags = HideFlags.HideAndDontSave;
+        }
+
+        image.sprite = solidFillSprite;
+        image.type = Image.Type.Filled;
+        image.fillMethod = Image.FillMethod.Horizontal;
+        image.fillOrigin = (int)Image.OriginHorizontal.Left;
+        image.raycastTarget = false;
+    }
 
     /// <summary>Keeps the clock at full time until Release. Call before Start (e.g. from another Awake).</summary>
     public void Hold() { held = true; }
@@ -56,43 +81,26 @@ public class CountDownTime : MonoBehaviour
 
     void UpdateTimerUI()
     {
-        if (timerFill == null || timerText == null)
-        {
-            Debug.LogError("Bạn chưa gán TimerFill hoặc TimerText!");
-            return;
-        }
+        float progress = totalTime > 0f ? Mathf.Clamp01(timeRemaining / totalTime) : 0f;
 
-        float progress = timeRemaining / totalTime;
-
-
-        // Cập nhật chiều dài thanh thời gian
-        timerFill.fillAmount = progress;
-
-        // Thay đổi màu theo thời gian còn lại
-        if (progress > 0.5f)
+        if (timerFill != null)
         {
-            timerFill.color = normalColor;
-        }
-        else if (progress > 0.2f)
-        {
-            timerFill.color = warningColor;
-        }
-        else
-        {
-            timerFill.color = dangerColor;
+            timerFill.fillAmount = progress;
+            timerFill.color = progress > 0.5f ? normalColor :
+                progress > 0.2f ? warningColor : dangerColor;
         }
 
         // Hiển thị phút và giây
         int minutes = Mathf.FloorToInt(timeRemaining / 60);
         int seconds = Mathf.FloorToInt(timeRemaining % 60);
 
-        timerText.text = string.Format("{0:00}:{1:00}",
-            minutes, seconds);
+        if (timerText != null)
+            timerText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
     }
 
     void GameOver()
     {
-        timerText.text = "00:00";
+        if (timerText != null) timerText.text = "00:00";
         Finished?.Invoke();
         Debug.Log("HẾT THỜI GIAN!");
     }

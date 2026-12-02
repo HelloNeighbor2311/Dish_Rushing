@@ -8,6 +8,7 @@ public class Player : MonoBehaviour
 
     [Header("Carrying and stamina")]
     [SerializeField, Min(1f)] private float maxStamina = 100f;
+    [SerializeField, Min(0f)] private float movementDrainPerSecond = 0.5f;
     [SerializeField, Min(0f)] private float drainPerBowl = 2f;
     [SerializeField, Min(0f)] private float recoveryPerSecond = 18f;
     [SerializeField, Range(0f, 0.2f)] private float slowdownPerBowl = 0.05f;
@@ -18,6 +19,7 @@ public class Player : MonoBehaviour
     public float StaminaRatio => stamina / Mathf.Max(1f, maxStamina);
     public bool CanLiftBowls => stamina > 0f;
     public bool IsStaminaLow => StaminaRatio <= 0.2f;
+    public bool IsMoving => rb != null && rb.linearVelocity.sqrMagnitude > 0.01f;
     
     
     private Vector2 moveInput;
@@ -63,12 +65,14 @@ public class Player : MonoBehaviour
         if (seconds <= 0f) return;
         dropCooldown = Mathf.Max(0f, dropCooldown - seconds);
         int bowls = interactor != null ? interactor.CarriedBowls : 0;
-        if (bowls == 0 || moveInput.sqrMagnitude < 0.01f)
+        if (moveInput.sqrMagnitude < 0.01f)
         {
             stamina = Mathf.Min(maxStamina, stamina + recoveryPerSecond * seconds);
             return;
         }
-        stamina = Mathf.Max(0f, stamina - drainPerBowl * bowls * seconds);
+        // Walking consumes a small baseline amount; carried bowls add to the drain.
+        float drainRate = movementDrainPerSecond + drainPerBowl * bowls;
+        stamina = Mathf.Max(0f, stamina - drainRate * seconds);
         int brokenBowls = stamina <= 0f && dropCooldown <= 0f
             ? interactor.BreakBowls()
             : 0;

@@ -43,6 +43,9 @@ public class DishWashingView : MonoBehaviour
     private Color32[] dirtPixels;
     private RectTransform dirtRect;
     private bool stroking;
+    private bool hasScrubMousePosition;
+    private Vector2 previousMousePosition;
+    private Vector2 scrubMousePosition;
     private int lastFinishFrame = -1;
     private float feedbackUntil;
     private float closeAt = -1f;
@@ -110,11 +113,28 @@ public class DishWashingView : MonoBehaviour
         if (!scrubbing)
         {
             stroking = false;
+            hasScrubMousePosition = false;
             return;
         }
 
+        Vector2 mousePosition = mouse.position.ReadValue();
+        if (!hasScrubMousePosition)
+        {
+            previousMousePosition = mousePosition;
+            scrubMousePosition = mousePosition;
+            hasScrubMousePosition = true;
+        }
+        else
+        {
+            Vector2 mouseDelta = mousePosition - previousMousePosition;
+            scrubMousePosition += mouseDelta * SettingsMenuController.CursorSensitivity;
+            scrubMousePosition.x = Mathf.Clamp(scrubMousePosition.x, 0f, Screen.width);
+            scrubMousePosition.y = Mathf.Clamp(scrubMousePosition.y, 0f, Screen.height);
+            previousMousePosition = mousePosition;
+        }
+
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                dirtRect, mouse.position.ReadValue(), null, out Vector2 local))
+                dirtRect, scrubMousePosition, null, out Vector2 local))
         {
             return;
         }

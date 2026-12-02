@@ -3,8 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// Runs the first-shift tutorial led by the shop owner, after the opening story on the very
-/// first play. Until it finishes (or is skipped) the shift clock, bowl spawning and customers
-/// are held. Shown once; the owner can replay the tutorial (without the story).
+/// first play. Until it finishes (or is skipped) bowl spawning and customers are held. The
+/// shift clock keeps running so the HUD timer reflects elapsed game time. Shown once; the owner
+/// can replay the tutorial (without the story).
 /// </summary>
 public sealed class TutorialController : MonoBehaviour
 {
@@ -54,7 +55,7 @@ public sealed class TutorialController : MonoBehaviour
         if (TutorialProgress.IsDone) return;
         // Must run before the other components' Start, which is why it lives in Awake.
         holdingShift = true;
-        timer.Hold();
+        timer.Release();
         bowlSpawn.Hold();
         customers.Hold();
     }
