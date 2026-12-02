@@ -79,6 +79,11 @@ public class HudStats : MonoBehaviour
         needWashingText.text = $"Cần rửa: {manager.BowlsToWash}";
         if (deliveryText != null) deliveryText.text = $"Chờ giao: {manager.PendingDelivery}  |  Đã giao: {manager.DeliveredBowls}";
         if (brokenBowlText != null) brokenBowlText.text = $"Lỗi: {manager.TotalMistakes} (hỏng {manager.RejectedBowls}, vỡ {manager.BrokenBowls})";
+        if (activeLevel != null && activeLevel.mode == ShiftMode.Hell)
+        {
+            if (deliveryText != null) deliveryText.text = $"Đã giao: {manager.DeliveredBowls}/{activeLevel.requiredCleanBowls} | Chờ giao: {manager.PendingDelivery}";
+            if (brokenBowlText != null) brokenBowlText.text = $"Vỡ: {manager.BrokenBowls}/{activeLevel.allowedMistakes}";
+        }
         if (rushBonusBanner != null)
         {
             bool showBonus = isRushHour && manager.BonusPerBowl > 0;

@@ -4,7 +4,8 @@ using UnityEngine;
 public enum ShiftMode
 {
     Regular,
-    RushHour
+    RushHour,
+    Hell
 }
 
 [Serializable]
@@ -79,4 +80,10 @@ public sealed class LevelConfigSO : ScriptableObject
     public MusicTrackConfigSO bgmTrack;
     public AudioClip ambientBedClip;
     public bool enableRushAmbience;
+
+    [Header("Hell")]
+    public bool chefHelpEnabled = true;
+    [Min(0.1f)] public float carryingStaminaMultiplier = 1f;
+    public Vector2Int hellInitialBowls = new Vector2Int(18, 20);
+    public AudioClip hellWarningClip;
 }

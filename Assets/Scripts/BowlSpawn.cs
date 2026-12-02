@@ -87,6 +87,29 @@ public class BowlSpawn : MonoBehaviour
         return spawned;
     }
 
+    /// <summary>Place an exact bowl budget, keeping unplaced bowls with the caller when tables are full.</summary>
+    public int SpawnExactBowls(int count)
+    {
+        if (count <= 0 || bowlSOs == null || dishese == null) return 0;
+        PruneMissingOccupants();
+        int spawned = 0;
+        while (spawned < count && FreeSlotCount > 0 && ActiveStackCount < maxActiveDirtyStacks)
+        {
+            BowlSO chosen = null;
+            foreach (var candidate in bowlSOs)
+                if (candidate != null && candidate.bowlCount > 0 &&
+                    (chosen == null || candidate.bowlCount > chosen.bowlCount)) chosen = candidate;
+            if (chosen == null) break;
+            int stackCount = Mathf.Min(chosen.bowlCount, count - spawned);
+            // Use the matching stack sprite whenever the scene has it.
+            foreach (var candidate in bowlSOs)
+                if (candidate != null && candidate.bowlCount == stackCount) { chosen = candidate; break; }
+            if (SpawnBowlAtFreeSlot(null, chosen, stackCount) == null) break;
+            spawned += stackCount;
+        }
+        return spawned;
+    }
+
     private void BeginSpawning()
     {
         if (started) return;
@@ -155,7 +178,7 @@ public class BowlSpawn : MonoBehaviour
         return bowlSOs[Random.Range(0, bowlSOs.Count)];
     }
 
-    private DishPickup SpawnBowlAtFreeSlot(List<BowlSO> sourceList, BowlSO forcedBowl = null)
+    private DishPickup SpawnBowlAtFreeSlot(List<BowlSO> sourceList, BowlSO forcedBowl = null, int exactCount = 0)
     {
         if (spawnPositions == null || spawnPositions.Count == 0 || dishese == null) return null;
 
@@ -179,7 +202,7 @@ public class BowlSpawn : MonoBehaviour
         Transform spawnPos = freeSlots[Random.Range(0, freeSlots.Count)];
         GameObject dishes = Instantiate(dishese, spawnPos);
         DishPickup pickup = dishes.GetComponent<DishPickup>();
-        pickup.Setup(bowl);
+        pickup.Setup(bowl, exactCount > 0 ? exactCount : bowl.bowlCount);
 
         activeSlotOccupants[spawnPos] = pickup;
         occupantSlots[pickup] = spawnPos;

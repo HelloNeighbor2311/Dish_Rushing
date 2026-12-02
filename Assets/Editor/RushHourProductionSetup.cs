@@ -270,7 +270,8 @@ public static class RushHourProductionSetup
     {
         const string path = "Assets/Resources/LevelCatalog.asset";
         var catalog = LoadOrCreate<LevelCatalogSO>(path);
-        catalog.levels = new[] { regular, rushHour };
+        var hell = AssetDatabase.LoadAssetAtPath<LevelConfigSO>("Assets/Scriptable_Objects/Levels/Level_Hell.asset");
+        catalog.levels = hell != null ? new[] { regular, rushHour, hell } : new[] { regular, rushHour };
         EditorUtility.SetDirty(catalog);
         return catalog;
     }

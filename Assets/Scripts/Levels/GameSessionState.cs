@@ -7,6 +7,12 @@ public static class GameSessionState
     public const string RushHourBestMoneyKey = "DishRushing.RushHourBestMoney";
     public const string RushHourBestStarsKey = "DishRushing.RushHourBestStars";
 
+    public const string HellUnlockedKey = "DishRushing.HellUnlocked";
+    public const string HellCompletedKey = "DishRushing.HellCompleted";
+    public static bool IsHellUnlocked => PlayerPrefs.GetInt(HellUnlockedKey, 0) == 1 || PlayerPrefs.GetInt(RushHourBestStarsKey, 0) >= 1;
+    public static void UnlockHell() { PlayerPrefs.SetInt(HellUnlockedKey, 1); PlayerPrefs.Save(); }
+    public static void CompleteHell() { PlayerPrefs.SetInt(HellCompletedKey, 1); PlayerPrefs.Save(); }
+
     private static LevelCatalogSO cachedCatalog;
     private static int currentLevelIndex;
 

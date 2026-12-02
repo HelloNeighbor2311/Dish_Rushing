@@ -19,7 +19,12 @@ public class DishPickup : MonoBehaviour, IInteractable
     // Called by BowlSpawn right after Instantiate.
     public void Setup(BowlSO bowl)
     {
-        bowlCount = bowl.bowlCount;
+        Setup(bowl, bowl.bowlCount);
+    }
+
+    public void Setup(BowlSO bowl, int count)
+    {
+        bowlCount = Mathf.Max(1, count);
         GetComponent<SpriteRenderer>().sprite = bowl.sprite;
         if (GameManager.Instance != null) GameManager.Instance.BowlsSpawned(bowlCount);
     }

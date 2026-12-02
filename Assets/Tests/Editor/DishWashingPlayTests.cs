@@ -179,6 +179,56 @@ public class DishWashingPlayTests
     }
 
     [UnityTest]
+    public IEnumerator EmptyHandsDrainLeastAndRestRecovers()
+    {
+        var movement = player.GetComponent<Player>();
+        var flags = PrivateInstance;
+        var tick = typeof(Player).GetMethod("UpdateStamina", flags);
+        var input = typeof(Player).GetField("moveInput", flags);
+        typeof(Player).GetField("stamina", flags).SetValue(movement, 100f);
+        typeof(Player).GetField("baseMovementDrain", flags).SetValue(movement, 1f);
+        typeof(Player).GetField("drainPerBowl", flags).SetValue(movement, 2f);
+        input.SetValue(movement, Vector2.right);
+        tick.Invoke(movement, new object[] { 5f });
+        Assert.That(movement.StaminaRatio, Is.EqualTo(0.95f).Within(0.001f));
+        tick.Invoke(movement, new object[] { 0f });
+        Assert.That(movement.StaminaRatio, Is.EqualTo(0.95f).Within(0.001f), "Pause must not drain stamina.");
+        input.SetValue(movement, Vector2.zero);
+        tick.Invoke(movement, new object[] { 1f });
+        Assert.That(movement.StaminaRatio, Is.EqualTo(1f));
+        GiveDirtyStack(2);
+        input.SetValue(movement, Vector2.right);
+        tick.Invoke(movement, new object[] { 5f });
+        Assert.That(movement.StaminaRatio, Is.EqualTo(0.75f).Within(0.001f), "Two bowls must cost base + 2 * bowl drain.");
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator EmptyHandExhaustionStopsMovementUntilRecovered()
+    {
+        var movement = player.GetComponent<Player>();
+        var input = typeof(Player).GetField("moveInput", PrivateInstance);
+        var read = typeof(Player).GetMethod("ReadMovement", PrivateInstance);
+        var tick = typeof(Player).GetMethod("UpdateStamina", PrivateInstance);
+        typeof(GameInput).GetProperty("moveInput").SetValue(GameInput.instance, Vector2.right);
+        input.SetValue(movement, Vector2.right);
+        movement.GetComponent<Rigidbody2D>().linearVelocity = Vector2.right * 5f;
+        tick.Invoke(movement, new object[] { 1000f });
+        Assert.That(movement.StaminaRatio, Is.Zero);
+        Assert.That(read.Invoke(movement, null), Is.EqualTo(Vector2.zero));
+        Assert.That(movement.GetComponent<Rigidbody2D>().linearVelocity, Is.EqualTo(Vector2.zero));
+        movement.RestoreStamina(1f);
+        Assert.That(read.Invoke(movement, null), Is.EqualTo(Vector2.zero));
+        // Holding movement must still allow recovery while exhaustion blocks the character.
+        input.SetValue(movement, Vector2.right);
+        tick.Invoke(movement, new object[] { 2f });
+        Assert.That(movement.CanLiftBowls, Is.True);
+        Assert.That(read.Invoke(movement, null), Is.EqualTo(Vector2.right));
+        typeof(GameInput).GetProperty("moveInput").SetValue(GameInput.instance, Vector2.zero);
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator ExhaustedPlayerMustRecoverBeforeLiftingAgain()
     {
         GiveDirtyStack(1);

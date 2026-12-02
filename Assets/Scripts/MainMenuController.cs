@@ -8,6 +8,9 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private Button rushHourButton;
     [SerializeField] private TMP_Text rushHourLockLabel;
 
+    [SerializeField] private Button hellButton;
+    [SerializeField] private TMP_Text hellLockLabel;
+
     private void Start()
     {
         AudioManager.EnsureExists();
@@ -15,6 +18,17 @@ public class MainMenuController : MonoBehaviour
             AudioManager.Instance.EnterMenuAudio(menuTrack);
 
         RefreshRushHourButton();
+        if (hellButton != null)
+        {
+            hellButton.interactable = GameSessionState.IsHellUnlocked;
+            hellButton.onClick.RemoveAllListeners();
+            hellButton.onClick.AddListener(StartHell);
+        }
+        if (hellLockLabel != null)
+        {
+            hellLockLabel.text = "Thắng Rush Hour để mở";
+            hellLockLabel.gameObject.SetActive(!GameSessionState.IsHellUnlocked);
+        }
     }
 
     private void RefreshRushHourButton()
@@ -42,6 +56,13 @@ public class MainMenuController : MonoBehaviour
     {
         if (!GameSessionState.IsRushHourUnlocked) return;
         GameSessionState.SelectLevel(1);
+        SceneLoader.LoadScene(SceneLoader.SceneEnum.GamePlay);
+    }
+
+    public void StartHell()
+    {
+        if (!GameSessionState.IsHellUnlocked) return;
+        GameSessionState.SelectLevel(2);
         SceneLoader.LoadScene(SceneLoader.SceneEnum.GamePlay);
     }
 
