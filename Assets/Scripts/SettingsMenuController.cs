@@ -28,6 +28,8 @@ public class SettingsMenuController : MonoBehaviour
     private const string SensitivityKey = "Sensitivity";
     private const string MusicKey = "MusicVolume";
     private const string SFXKey = "SFXVolume";
+    private const string ReduceTimerFlashesKey = "ReduceTimerFlashes";
+    public static bool ReduceTimerFlashes => PlayerPrefs.GetInt(ReduceTimerFlashesKey, 0) != 0;
     private const float MinSensitivity = 0.1f;
     private const float MaxSensitivity = 3f;
 
@@ -48,6 +50,7 @@ public class SettingsMenuController : MonoBehaviour
 
     private void Start()
     {
+        CreateTimerFlashSetting();
         if (sfxSlider != null)
         {
             sfxSlider.minValue = 0f;
@@ -59,6 +62,40 @@ public class SettingsMenuController : MonoBehaviour
             if (!bound) changed.AddListener(UpdateSFX);
         }
         LoadSettings();
+    }
+
+    private void CreateTimerFlashSetting()
+    {
+        if (settingsPanel == null) return;
+        var row = new GameObject("Reduce timer flashes", typeof(RectTransform),
+            typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button));
+        var rect = (RectTransform)row.transform;
+        rect.SetParent(settingsPanel.transform, false);
+        rect.sizeDelta = new Vector2(440f, 54f);
+        rect.anchoredPosition = new Vector2(-80f, -250f);
+        var background = row.GetComponent<UnityEngine.UI.Image>();
+        background.color = new Color32(49, 55, 68, 255);
+        var button = row.GetComponent<UnityEngine.UI.Button>();
+        button.targetGraphic = background;
+
+        var text = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        var label = text.GetComponent<TextMeshProUGUI>();
+        label.rectTransform.SetParent(rect, false);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+        if (sfxValue != null) label.font = sfxValue.font;
+        label.alignment = TextAlignmentOptions.Center;
+        label.fontSize = 26;
+        label.raycastTarget = false;
+        void RefreshLabel() => label.text = ReduceTimerFlashes ? "Reduce timer flashes: On" : "Reduce timer flashes: Off";
+        RefreshLabel();
+        button.onClick.AddListener(() =>
+        {
+            PlayerPrefs.SetInt(ReduceTimerFlashesKey, ReduceTimerFlashes ? 0 : 1);
+            PlayerPrefs.Save();
+            RefreshLabel();
+        });
     }
 
     public void OpenSettings()

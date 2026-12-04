@@ -14,8 +14,6 @@ public sealed class HudStats : MonoBehaviour
     [SerializeField] private TMP_Text moneyText;
     [SerializeField] private TMP_Text needWashingText;
     [SerializeField] private TMP_Text brokenBowlText;
-    [SerializeField] private TMP_Text timerText;
-    [SerializeField] private TMP_Text staminaText;
     [SerializeField] private TMP_Text cleanProgressText;
     [SerializeField] private TMP_Text carryCountText;
 
@@ -87,11 +85,10 @@ public sealed class HudStats : MonoBehaviour
             staminaFill.fillAmount = ratio;
             staminaFill.color = ratio <= 0.2f ? new Color32(222, 75, 58, 255) :
                 ratio <= 0.4f ? new Color32(238, 166, 51, 255) : new Color32(69, 157, 92, 255);
-            if (staminaText != null) staminaText.text = $"TH\u1ec2 L\u1ef0C   {Mathf.CeilToInt(ratio * 100f)}%";
         }
 
         if (interactor != null && carryCountText != null)
-            carryCountText.text = $"\u0110ANG MANG: {interactor.CarriedBowls}/{interactor.MaxCarriedBowls}";
+            carryCountText.text = $"{interactor.CarriedBowls}/{interactor.MaxCarriedBowls}";
     }
 
     private void RefreshValues()

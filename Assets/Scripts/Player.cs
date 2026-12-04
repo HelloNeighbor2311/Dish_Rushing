@@ -26,7 +26,7 @@ public class Player : MonoBehaviour
     public float StaminaRatio => stamina / Mathf.Max(1f, maxStamina);
     public bool IsMoving => rb != null && rb.linearVelocity.sqrMagnitude > 0.01f;
     public bool CanLiftBowls => stamina > 0f && !exhausted;
-    public bool IsStaminaLow => StaminaRatio <= 0.2f;
+    public bool IsStaminaLow => StaminaRatio <= 0.4f;
     
     
     private Vector2 moveInput;

@@ -7,10 +7,13 @@ public class CountDownTime : MonoBehaviour
     [Header("Timer Settings")]
     public float totalTime = 120f;
     private float timeRemaining;
+    [SerializeField, Range(0f, 1f)] private float warningThreshold = 0.3f;
+    private ShiftWarningBorder warning;
+    private bool inWarning;
+    private float warningStarted;
 
     [Header("UI")]
     public Image timerFill;
-    public TMP_Text timerText;
     [SerializeField] private TMP_Text rushHourBadge;
 
     [Header("Timer Colors")]
@@ -31,6 +34,7 @@ public class CountDownTime : MonoBehaviour
         if (config == null) return;
         totalTime = Mathf.Max(1f, config.durationSeconds);
         timeRemaining = totalTime;
+        ClearWarning();
         useRushPulse = config.useRushTimerSkin;
 
         if (config.useRushTimerSkin)
@@ -58,11 +62,49 @@ public class CountDownTime : MonoBehaviour
 
     public void Release() { held = false; }
 
+    public void AddTime(float seconds)
+    {
+        if (!isRunning || seconds <= 0f || timeRemaining <= 0f) return;
+        timeRemaining = Mathf.Min(totalTime, timeRemaining + seconds);
+        if (timeRemaining > totalTime * warningThreshold) ClearWarning();
+        UpdateTimerUI();
+    }
+
+    private void LateUpdate()
+    {
+        if (timeRemaining <= 0f || timeRemaining > totalTime * warningThreshold ||
+            (GameManager.Instance != null && GameManager.Instance.ShiftEnded))
+        {
+            ClearWarning();
+            return;
+        }
+        if (held || Time.timeScale <= 0f)
+        {
+            if (warning != null) warning.gameObject.SetActive(false);
+            return;
+        }
+        if (!inWarning)
+        {
+            if (warning == null) warning = ShiftWarningBorder.Create(transform);
+            warningStarted = Time.time;
+            inWarning = true;
+        }
+        warning.gameObject.SetActive(true);
+        warning.Display(Time.time - warningStarted, timeRemaining, timerFill);
+    }
+
+    private void ClearWarning()
+    {
+        if (inWarning && warning != null) warning.gameObject.SetActive(false);
+        inWarning = false;
+    }
+
+    private void OnDisable() => ClearWarning();
+
     void Awake()
     {
         ConfigureFillImage(timerFill);
         timeRemaining = totalTime;
-        if (timerText != null) baseTimerScale = timerText.rectTransform.localScale;
     }
 
     private static Sprite solidFillSprite;
@@ -113,9 +155,9 @@ public class CountDownTime : MonoBehaviour
 
     void UpdateTimerUI()
     {
-        if (timerFill == null || timerText == null)
+        if (timerFill == null)
         {
-            Debug.LogError("Bạn chưa gán TimerFill hoặc TimerText!");
+            Debug.LogError("Bạn chưa gán TimerFill");
             return;
         }
 
@@ -129,38 +171,19 @@ public class CountDownTime : MonoBehaviour
         if (progress > 0.5f)
         {
             timerFill.color = normalColor;
-            timerText.rectTransform.localScale = baseTimerScale;
         }
         else if (progress > 0.2f)
         {
             timerFill.color = warningColor;
-            timerText.rectTransform.localScale = baseTimerScale;
         }
         else
         {
             timerFill.color = dangerColor;
-            if (useRushPulse && timeRemaining > 0f)
-            {
-                float pulse = 1f + 0.06f * (0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 4f));
-                timerText.rectTransform.localScale = baseTimerScale * pulse;
-            }
-            else
-            {
-                timerText.rectTransform.localScale = baseTimerScale;
-            }
         }
-
-        // Hiển thị phút và giây
-        int minutes = Mathf.FloorToInt(timeRemaining / 60);
-        int seconds = Mathf.FloorToInt(timeRemaining % 60);
-
-        timerText.text = string.Format("{0:00}:{1:00}",
-            minutes, seconds);
     }
 
     void GameOver()
     {
-        timerText.text = "00:00";
         Finished?.Invoke();
         Debug.Log("HẾT THỜI GIAN!");
     }

@@ -107,7 +107,6 @@ public static class DishHudLayoutBuilder
         if (clockScript != null)
         {
             if (clockScript.timerFill != null) HideObject(clockScript.timerFill.gameObject);
-            if (clockScript.timerText != null) HideObject(clockScript.timerText.gameObject);
         }
 
         ConfigureBooster(root, font, bottle, slotSprite);
@@ -138,7 +137,6 @@ public static class DishHudLayoutBuilder
         if (clock != null)
         {
             clock.timerFill = timerFill;
-            clock.timerText = timer;
             EditorUtility.SetDirty(clock);
         }
     }
