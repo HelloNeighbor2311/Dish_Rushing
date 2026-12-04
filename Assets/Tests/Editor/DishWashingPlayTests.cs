@@ -336,6 +336,34 @@ public class DishWashingPlayTests
         Assert.That(view.SummaryText, Does.Contain(first).And.Contain(second));
     }
 
+    [UnityTest]
+    public IEnumerator HudUsesLevelGoalsAndKeepsTheDrinkSlotAndFootstepEffects()
+    {
+        var hud = Object.FindFirstObjectByType<HudStats>();
+        var root = hud.transform.Find("HUD");
+        var goal = root.Find("CleanProgress/CleanCount").GetComponent<TMP_Text>();
+        var pay = root.Find("CurrentPay/PayValue").GetComponent<TMP_Text>();
+        var levels = Resources.Load<LevelCatalogSO>("LevelCatalog");
+        hud.Configure(levels.GetLevel(2));
+        game.BowlWashed(true);
+        Assert.That(goal.text, Does.Contain("0/18"), "Washing alone must not advance the Hell delivery quota.");
+        Assert.That(game.Deliver(new[] { BowlQuality.Standard }), Is.True);
+        Assert.That(goal.text, Does.Contain("1/18"));
+        hud.Configure(levels.GetLevel(1));
+        Assert.That(pay.text, Does.Contain("/80"));
+        game.SetBonusPerBowl(2);
+        Assert.That(root.Find("CurrentPay/PayCaption").GetComponent<TMP_Text>().text, Does.Contain("+2"));
+
+        var chefHud = new SerializedObject(Object.FindFirstObjectByType<ChefHelpHud>());
+        foreach (string field in new[] { "slot", "icon", "quantity" })
+            Assert.IsNotNull(chefHud.FindProperty(field).objectReferenceValue, field);
+        var step = player.GetComponentInChildren<FootstepSound>(true);
+        Assert.IsNotNull(step);
+        Assert.IsFalse(step.enabled);
+        Assert.IsTrue(player.GetComponent<PlayerFootstepVfx>().enabled);
+        yield return null;
+    }
+
     private void GiveDirtyStack(int count)
     {
         var stack = new GameObject("Practice stack", typeof(SpriteRenderer), typeof(DishPickup));

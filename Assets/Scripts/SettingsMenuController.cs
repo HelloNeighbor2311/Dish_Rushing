@@ -28,13 +28,36 @@ public class SettingsMenuController : MonoBehaviour
     private const string SensitivityKey = "Sensitivity";
     private const string MusicKey = "MusicVolume";
     private const string SFXKey = "SFXVolume";
+    private const float MinSensitivity = 0.1f;
+    private const float MaxSensitivity = 3f;
 
     public static float CursorSensitivity { get; private set; } = 1f;
 
     private bool isLoading;
 
+    public static AudioMixerGroup SFXOutputGroup { get; private set; }
+
+    private void Awake()
+    {
+        SFXOutputGroup = null;
+        if (audioMixer == null) return;
+
+        AudioMixerGroup[] groups = audioMixer.FindMatchingGroups("SFX");
+        if (groups.Length > 0) SFXOutputGroup = groups[0];
+    }
+
     private void Start()
     {
+        if (sfxSlider != null)
+        {
+            sfxSlider.minValue = 0f;
+            sfxSlider.maxValue = 1f;
+            var changed = sfxSlider.onValueChanged;
+            bool bound = false;
+            for (int i = 0; i < changed.GetPersistentEventCount(); i++)
+                bound |= changed.GetPersistentTarget(i) == this && changed.GetPersistentMethodName(i) == nameof(UpdateSFX);
+            if (!bound) changed.AddListener(UpdateSFX);
+        }
         LoadSettings();
     }
 
@@ -59,13 +82,14 @@ public class SettingsMenuController : MonoBehaviour
     {
         isLoading = true;
 
-        float sensitivity = PlayerPrefs.GetFloat(SensitivityKey, 1f);
+        float sensitivity = Mathf.Clamp(
+            PlayerPrefs.GetFloat(SensitivityKey, 1f), MinSensitivity, MaxSensitivity);
         float music = PlayerPrefs.GetFloat(MusicKey, 1f);
-        float sfx = PlayerPrefs.GetFloat(SFXKey, 1f);
+        float sfx = Mathf.Clamp01(PlayerPrefs.GetFloat(SFXKey, 1f));
 
-        sensitivitySlider.value = sensitivity;
-        musicSlider.value = music;
-        sfxSlider.value = sfx;
+        if (sensitivitySlider != null) sensitivitySlider.value = sensitivity;
+        if (musicSlider != null) musicSlider.value = music;
+        if (sfxSlider != null) sfxSlider.value = sfx;
 
         isLoading = false;
 
@@ -76,9 +100,11 @@ public class SettingsMenuController : MonoBehaviour
 
     public void UpdateSensitivity(float value)
     {
+        value = Mathf.Clamp(value, MinSensitivity, MaxSensitivity);
         CursorSensitivity = value;
 
-        sensitivityValue.text = value.ToString("0.0") + "x";
+        if (sensitivityValue != null)
+            sensitivityValue.text = value.ToString("0.0") + "x";
 
         if (!isLoading)
         {
@@ -91,7 +117,8 @@ public class SettingsMenuController : MonoBehaviour
     {
         SetMixerVolume("MusicVolume", value);
 
-        musicValue.text = Mathf.RoundToInt(value * 100) + "%";
+        if (musicValue != null)
+            musicValue.text = Mathf.RoundToInt(value * 100) + "%";
 
         if (!isLoading)
         {
@@ -102,9 +129,11 @@ public class SettingsMenuController : MonoBehaviour
 
     public void UpdateSFX(float value)
     {
+        value = Mathf.Clamp01(value);
         SetMixerVolume("SFXVolume", value);
 
-        sfxValue.text = Mathf.RoundToInt(value * 100) + "%";
+        if (sfxValue != null)
+            sfxValue.text = Mathf.RoundToInt(value * 100) + "%";
 
         if (!isLoading)
         {
@@ -115,6 +144,8 @@ public class SettingsMenuController : MonoBehaviour
 
     private void SetMixerVolume(string parameter, float value)
     {
+        if (audioMixer == null) return;
+
         float decibels = value <= 0.0001f
             ? -80f
             : Mathf.Log10(value) * 20f;

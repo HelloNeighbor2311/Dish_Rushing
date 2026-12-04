@@ -282,6 +282,7 @@ public static class RushHourProductionSetup
         var mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath);
         var footsteps = new[]
         {
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/footstep_wood_single.wav"),
             AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_footstep_01.wav"),
             AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_footstep_02.wav"),
             AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_footstep_03.wav"),
@@ -758,6 +759,7 @@ public static class RushHourProductionSetup
             var mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath);
             var footsteps = new[]
             {
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/footstep_wood_single.wav"),
                 AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_footstep_01.wav"),
                 AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_footstep_02.wav"),
                 AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_footstep_03.wav"),

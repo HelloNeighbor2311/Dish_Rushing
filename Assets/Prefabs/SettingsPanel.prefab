@@ -1021,7 +1021,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: SettingsMenuController, Assembly-CSharp
-        m_MethodName: UpdateSensitivity
+        m_MethodName: UpdateMusic
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -2473,8 +2473,8 @@ MonoBehaviour:
   m_FillRect: {fileID: 5431493453106719731}
   m_HandleRect: {fileID: 1444714406734213117}
   m_Direction: 0
-  m_MinValue: 0.1
-  m_MaxValue: 3
+  m_MinValue: 0
+  m_MaxValue: 1
   m_WholeNumbers: 0
   m_Value: 1
   m_OnValueChanged:
@@ -2482,7 +2482,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: SettingsMenuController, Assembly-CSharp
-        m_MethodName: UpdateSensitivity
+        m_MethodName: UpdateSFX
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

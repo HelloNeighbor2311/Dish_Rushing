@@ -60,8 +60,30 @@ public class CountDownTime : MonoBehaviour
 
     void Awake()
     {
+        ConfigureFillImage(timerFill);
         timeRemaining = totalTime;
         if (timerText != null) baseTimerScale = timerText.rectTransform.localScale;
+    }
+
+    private static Sprite solidFillSprite;
+
+    internal static void ConfigureFillImage(Image image)
+    {
+        if (image == null) return;
+        if (image.sprite == null)
+        {
+            if (solidFillSprite == null)
+            {
+                var white = Texture2D.whiteTexture;
+                solidFillSprite = Sprite.Create(white, new Rect(0, 0, white.width, white.height), Vector2.one * 0.5f);
+                solidFillSprite.hideFlags = HideFlags.HideAndDontSave;
+            }
+            image.sprite = solidFillSprite;
+        }
+        image.type = Image.Type.Filled;
+        image.fillMethod = Image.FillMethod.Horizontal;
+        image.fillOrigin = (int)Image.OriginHorizontal.Left;
+        image.raycastTarget = false;
     }
 
     void Start()
