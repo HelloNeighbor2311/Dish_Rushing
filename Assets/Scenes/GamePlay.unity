@@ -13846,7 +13846,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player
   animator: {fileID: 473339763}
   maxStamina: 100
-  movementDrainPerSecond: 0.5
+  baseMovementDrain: 1
   drainPerBowl: 2
   recoveryPerSecond: 18
   slowdownPerBowl: 0.05
