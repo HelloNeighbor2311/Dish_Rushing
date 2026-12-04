@@ -2,8 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Updates the editable HUD objects authored in the GamePlay scene.</summary>
-// HUD elements are authored in the scene hierarchy and stay designer-adjustable.
+/// <summary>Updates the editable gameplay HUD and level-specific shift details.</summary>
 public sealed class HudStats : MonoBehaviour
 {
     [Header("Shift targets")]
@@ -18,6 +17,8 @@ public sealed class HudStats : MonoBehaviour
     [SerializeField] private TMP_Text staminaText;
     [SerializeField] private TMP_Text cleanProgressText;
     [SerializeField] private TMP_Text carryCountText;
+    [SerializeField] private TMP_Text deliveryText;
+    [SerializeField] private TMP_Text rushBonusBanner;
 
     [Header("HUD bars")]
     [SerializeField] private Image timerFill;
@@ -29,10 +30,18 @@ public sealed class HudStats : MonoBehaviour
     private Player player;
     private PlayerInteractor interactor;
     private GameObject hudRoot;
+    private LevelConfigSO levelConfig;
+
+    public void Configure(LevelConfigSO config)
+    {
+        levelConfig = config;
+        if (GameManager.Instance != null) RefreshValues();
+    }
 
     private void Awake()
     {
-        hudRoot = transform.Find("HUD") != null ? transform.Find("HUD").gameObject : null;
+        Transform hud = transform.Find("HUD");
+        hudRoot = hud != null ? hud.gameObject : null;
         CountDownTime.ConfigureFillImage(timerFill);
         CountDownTime.ConfigureFillImage(staminaFill);
         if (shiftTimer == null) shiftTimer = FindFirstObjectByType<CountDownTime>();
@@ -40,10 +49,7 @@ public sealed class HudStats : MonoBehaviour
         interactor = player != null ? player.GetComponent<PlayerInteractor>() : null;
     }
 
-    private void OnEnable()
-    {
-        BindGameManager();
-    }
+    private void OnEnable() => BindGameManager();
 
     private void Start()
     {
@@ -74,16 +80,19 @@ public sealed class HudStats : MonoBehaviour
             staminaFill.fillAmount = ratio;
             staminaFill.color = ratio <= 0.2f ? new Color32(222, 75, 58, 255) :
                 ratio <= 0.4f ? new Color32(238, 166, 51, 255) : new Color32(69, 157, 92, 255);
-            if (staminaText != null) staminaText.text = $"TH\u1ec2 L\u1ef0C   {Mathf.CeilToInt(ratio * 100f)}%";
+            if (staminaText != null) staminaText.text = $"THỂ LỰC   {Mathf.CeilToInt(ratio * 100f)}%";
         }
 
-        if (shiftTimer != null && timerFill != null)
+        if (shiftTimer != null)
         {
             float ratio = shiftTimer.totalTime > 0f
                 ? Mathf.Clamp01(shiftTimer.TimeRemaining / shiftTimer.totalTime) : 0f;
-            timerFill.fillAmount = ratio;
-            timerFill.color = ratio <= 0.2f ? new Color32(222, 75, 58, 255) :
-                ratio <= 0.5f ? new Color32(238, 166, 51, 255) : new Color32(69, 157, 92, 255);
+            if (timerFill != null)
+            {
+                timerFill.fillAmount = ratio;
+                timerFill.color = ratio <= 0.2f ? new Color32(222, 75, 58, 255) :
+                    ratio <= 0.5f ? new Color32(238, 166, 51, 255) : new Color32(69, 157, 92, 255);
+            }
             if (timerText != null)
             {
                 int seconds = Mathf.CeilToInt(Mathf.Max(0f, shiftTimer.TimeRemaining));
@@ -92,15 +101,33 @@ public sealed class HudStats : MonoBehaviour
         }
 
         if (interactor != null && carryCountText != null)
-            carryCountText.text = $"\u0110ANG MANG: {interactor.CarriedBowls}/{interactor.MaxCarriedBowls}";
+            carryCountText.text = $"ĐANG MANG: {interactor.CarriedBowls}/{interactor.MaxCarriedBowls}";
     }
 
     private void RefreshValues()
     {
-        if (GameManager.Instance == null) return;
-        if (moneyText != null) moneyText.text = $"{GameManager.Instance.Money:N0} \u0111";
-        if (needWashingText != null) needWashingText.text = $"B\u00c1T C\u1ea6N R\u1eecA: {GameManager.Instance.BowlsToWash}";
-        if (brokenBowlText != null) brokenBowlText.text = $"{GameManager.Instance.BrokenBowls}/{allowedBrokenBowls}";
-        if (cleanProgressText != null) cleanProgressText.text = $"B\u00c1T S\u1ea0CH: {GameManager.Instance.CleanBowls}/{requiredCleanBowls}";
+        var manager = GameManager.Instance;
+        if (manager == null) return;
+        LevelConfigSO activeLevel = levelConfig != null ? levelConfig : GameSessionState.CurrentLevel;
+        bool isRushHour = activeLevel != null && activeLevel.mode == ShiftMode.RushHour;
+        if (moneyText != null)
+            moneyText.text = isRushHour ? $"{manager.Money}/{activeLevel.targetWinMoney} xu" : $"{manager.Money:N0} đ";
+        if (needWashingText != null) needWashingText.text = $"BÁT CẦN RỬA: {manager.BowlsToWash}";
+        if (brokenBowlText != null)
+            brokenBowlText.text = activeLevel != null && activeLevel.mode == ShiftMode.Hell
+                ? $"Vỡ: {manager.BrokenBowls}/{activeLevel.allowedMistakes}"
+                : $"{manager.TotalMistakes}/{allowedBrokenBowls}";
+        if (cleanProgressText != null)
+            cleanProgressText.text = $"BÁT SẠCH: {manager.DeliveredBowls}/{requiredCleanBowls}";
+        if (deliveryText != null)
+            deliveryText.text = $"Chờ giao: {manager.PendingDelivery} | Đã giao: {manager.DeliveredBowls}";
+        if (activeLevel != null && activeLevel.mode == ShiftMode.Hell && deliveryText != null)
+            deliveryText.text = $"Đã giao: {manager.DeliveredBowls}/{activeLevel.requiredCleanBowls} | Chờ giao: {manager.PendingDelivery}";
+        if (rushBonusBanner != null)
+        {
+            bool showBonus = isRushHour && manager.BonusPerBowl > 0;
+            rushBonusBanner.gameObject.SetActive(showBonus);
+            if (showBonus) rushBonusBanner.text = $"GIỜ VÀNG: +{manager.BonusPerBowl} XU/BÁT!";
+        }
     }
 }

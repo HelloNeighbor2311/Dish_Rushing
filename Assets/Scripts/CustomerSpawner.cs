@@ -20,6 +20,16 @@ public sealed class CustomerSpawner : MonoBehaviour
     [SerializeField] private CountDownTime shiftClock;
     private readonly List<SimplePool2.Pool> pools = new List<SimplePool2.Pool>();
     private bool held;
+    private bool hasCustomBehavior;
+    private CustomerBehaviorConfig activeBehavior;
+
+    public void Configure(LevelConfigSO config)
+    {
+        if (config == null) return;
+        spawnInterval = Mathf.Max(0.1f, config.customerSpawnInterval);
+        activeBehavior = config.customerBehavior;
+        hasCustomBehavior = true;
+    }
 
     /// <summary>Delays customer visits until Release. Call before Start (e.g. from another Awake).</summary>
     public void Hold() { held = true; }
@@ -70,6 +80,7 @@ public sealed class CustomerSpawner : MonoBehaviour
         pool = pools[Random.Range(0, pools.Count)];
         var guest = pool.Spawn<CustomerController>(transform.position, Quaternion.identity);
         if (guest.transform.parent != transform) guest.transform.SetParent(transform, true);
+        if (hasCustomBehavior) guest.ApplyBehavior(activeBehavior);
         return guest;
     }
 
