@@ -13,9 +13,9 @@ public sealed class PlayerFootstepVfx : MonoBehaviour
     [SerializeField, Min(0.05f)] private float minSpeedThreshold = 0.2f;
     [SerializeField, Min(0f)] private float lateralFootOffset = 0.08f;
 
-    private static readonly Color NormalDustA = new Color32(232, 223, 206, 140);
-    private static readonly Color NormalDustB = new Color32(212, 199, 176, 115);
-    private static readonly Color HeavyDust = new Color32(203, 185, 155, 166);
+    [SerializeField, Min(0)] private int dustPerStep = 2;
+    [SerializeField, Min(0)] private int dustPerHeavyStep = 3;
+    [SerializeField, Min(0)] private int sweatPerEmission = 1;
 
     private Player player;
     private PlayerInteractor interactor;
@@ -78,32 +78,29 @@ public sealed class PlayerFootstepVfx : MonoBehaviour
 
         if (dustParticles != null)
         {
-            Vector2 feetWorldPos = feetCollider != null
-                ? (Vector2)transform.TransformPoint(feetCollider.offset)
-                : (Vector2)transform.position + new Vector2(0f, -0.82f);
+            Vector3 feetWorldPos = feetCollider != null
+                ? feetCollider.transform.TransformPoint(feetCollider.offset)
+                : dustParticles.transform.position;
             Vector2 perp = new Vector2(-moveDir.y, moveDir.x);
-            Vector2 emitPos = feetWorldPos + perp * (stepSign * lateralFootOffset);
+            Vector3 emitPos = feetWorldPos + (Vector3)(perp * (stepSign * lateralFootOffset));
 
             var main = dustParticles.main;
-            int count = heavy ? 3 : 2;
-            float sizeMul = heavy ? 1.25f : 1.0f;
-            for (int i = 0; i < count; i++)
+            if (main.simulationSpace == ParticleSystemSimulationSpace.Local)
+                emitPos = dustParticles.transform.InverseTransformPoint(emitPos);
+            else if (main.simulationSpace == ParticleSystemSimulationSpace.Custom && main.customSimulationSpace != null)
+                emitPos = main.customSimulationSpace.InverseTransformPoint(emitPos);
+
+            var emitParams = new ParticleSystem.EmitParams
             {
-                Color c = heavy ? HeavyDust : (i % 2 == 0 ? NormalDustA : NormalDustB);
-                var emitParams = new ParticleSystem.EmitParams
-                {
-                    position = new Vector3(emitPos.x, emitPos.y, 0f),
-                    startSize = Random.Range(0.09f, 0.16f) * sizeMul,
-                    startColor = c,
-                    applyShapeToPosition = true
-                };
-                dustParticles.Emit(emitParams, 1);
-            }
+                position = emitPos,
+                applyShapeToPosition = true
+            };
+            dustParticles.Emit(emitParams, heavy ? dustPerHeavyStep : dustPerStep);
         }
 
         if (sweatParticles != null && player != null && player.IsStaminaLow && stepCounter % 2 == 0)
         {
-            sweatParticles.Emit(1);
+            sweatParticles.Emit(sweatPerEmission);
         }
 
         AudioManager.Instance?.PlayFootstep(heavy ? 1.15f : 1f);

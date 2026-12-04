@@ -178,8 +178,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Setting
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
+  m_sharedMaterial: {fileID: 2140032, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -290,8 +290,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -0.0010376, y: 0.31503296}
-  m_SizeDelta: {x: 444.7978, y: 123.7705}
+  m_AnchoredPosition: {x: 0, y: -22}
+  m_SizeDelta: {x: 402.9997, y: 102.8726}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &57689897
 MonoBehaviour:
@@ -527,8 +527,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Exit
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
+  m_sharedMaterial: {fileID: 2140032, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -915,8 +915,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -20.000004, y: -80.28221}
-  m_SizeDelta: {x: 315.9656, y: 58.736}
+  m_AnchoredPosition: {x: -16.000086, y: -83.81402}
+  m_SizeDelta: {x: 264.8055, y: 53.1142}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &705822436
 MonoBehaviour:
@@ -1037,8 +1037,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -20, y: 41}
-  m_SizeDelta: {x: 315.9656, y: 58.736}
+  m_AnchoredPosition: {x: -16, y: 20}
+  m_SizeDelta: {x: 264.8055, y: 53.1142}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &854865309
 MonoBehaviour:
@@ -1457,8 +1457,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -20.000008, y: -24.216217}
-  m_SizeDelta: {x: 315.9656, y: 58.736}
+  m_AnchoredPosition: {x: -16.000086, y: -33.11422}
+  m_SizeDelta: {x: 264.8055, y: 53.1142}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!95 &1131285420
 Animator:
@@ -1613,8 +1613,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -20.000004, y: -135.78}
-  m_SizeDelta: {x: 315.9656, y: 58.736}
+  m_AnchoredPosition: {x: -16.000086, y: -133.99991}
+  m_SizeDelta: {x: 264.8055, y: 53.1142}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!95 &1373782253
 Animator:
@@ -1791,8 +1791,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Shop
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
+  m_sharedMaterial: {fileID: 2140032, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1951,8 +1951,8 @@ MonoBehaviour:
 
 '
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
+  m_sharedMaterial: {fileID: 2140032, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2076,10 +2076,10 @@ RectTransform:
   - {fileID: 501720411}
   m_Father: {fileID: 975031373}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 272.6858, y: 35.3367}
-  m_SizeDelta: {x: 267.4688, y: 59.4157}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 289.90216, y: 60.4232}
+  m_SizeDelta: {x: -611.4144, y: 81.8005}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!95 &1998121413
 Animator:
@@ -2221,10 +2221,10 @@ RectTransform:
   - {fileID: 2080020012}
   m_Father: {fileID: 975031373}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 272.68573, y: -47.845184}
-  m_SizeDelta: {x: 267.4688, y: 59.4157}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 283.56, y: -49.027}
+  m_SizeDelta: {x: -600.71606, y: 72.7005}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!95 &2080020003
 Animator:
@@ -2364,8 +2364,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchoredPosition: {x: -1.6058044, y: 10.170399}
+  m_SizeDelta: {x: -3.2117, y: -5.3529}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2080020009
 MonoBehaviour:
@@ -2501,8 +2501,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 0, y: -6}
-  m_SizeDelta: {x: 0, y: 24}
+  m_AnchoredPosition: {x: -1.6058044, y: 7.1679993}
+  m_SizeDelta: {x: -3.2117, y: 22.7153}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &2080020013
 MonoBehaviour:
@@ -2635,10 +2635,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuController
   menuTrack: {fileID: 0}
-  rushHourButton: {fileID: 0}
-  rushHourLockLabel: {fileID: 0}
-  hellButton: {fileID: 0}
-  hellLockLabel: {fileID: 0}
+  rushHourButton: {fileID: 1998121414}
+  rushHourLockLabel: {fileID: 501720412}
+  hellButton: {fileID: 2080020004}
+  hellLockLabel: {fileID: 2080020013}
 --- !u!4 &2091506936
 Transform:
   m_ObjectHideFlags: 0
@@ -2705,11 +2705,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e57e53cc174894941a9fb1625c3537f7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
-  audioMixer: {fileID: 0}
-  musicGroup: {fileID: 0}
-  sfxGroup: {fileID: 0}
-  ambientGroup: {fileID: 0}
-  footstepClips: []
+  audioMixer: {fileID: 24100000, guid: b072bd842cdc4e04291e3f22ab77dcc6, type: 2}
+  musicGroup: {fileID: 2747625148501718828, guid: b072bd842cdc4e04291e3f22ab77dcc6, type: 2}
+  sfxGroup: {fileID: -6687402435814605075, guid: b072bd842cdc4e04291e3f22ab77dcc6, type: 2}
+  ambientGroup: {fileID: 9100000000000000001, guid: b072bd842cdc4e04291e3f22ab77dcc6, type: 2}
+  footstepClips:
+  - {fileID: 8300000, guid: 7bd8f4bdcf414fd2ac909d97660abb4f, type: 3}
+  - {fileID: 8300000, guid: 69e769c9af54c4e42b31d710a8685e16, type: 3}
+  - {fileID: 8300000, guid: c68123b39f853be4f81945d9c9e3251c, type: 3}
+  - {fileID: 8300000, guid: 23da3fb2352cd334195f70fd7bba51d1, type: 3}
+  - {fileID: 8300000, guid: 7e299e7c8909c3947b33f386ce2e22b6, type: 3}
 --- !u!4 &2119778510
 Transform:
   m_ObjectHideFlags: 0

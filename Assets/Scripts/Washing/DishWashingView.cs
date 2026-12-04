@@ -78,6 +78,7 @@ public class DishWashingView : MonoBehaviour
     {
         dishwasher = station;
         shownMask = null;
+        hasScrubMousePosition = false;
         stroking = false;
         closeAt = -1f;
         feedbackText.text = "";

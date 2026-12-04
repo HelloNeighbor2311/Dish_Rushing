@@ -14,6 +14,8 @@ public class FootstepSound : MonoBehaviour
     private void Awake()
     {
         player = GetComponentInParent<Player>();
+        if (GetComponentInParent<PlayerFootstepVfx>() != null)
+            enabled = false; // The distance-based emitter plays the shared footstep palette.
         stepTimer = stepInterval;
     }
 

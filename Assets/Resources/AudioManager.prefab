@@ -50,6 +50,7 @@ MonoBehaviour:
   sfxGroup: {fileID: -6687402435814605075, guid: b072bd842cdc4e04291e3f22ab77dcc6, type: 2}
   ambientGroup: {fileID: 9100000000000000001, guid: b072bd842cdc4e04291e3f22ab77dcc6, type: 2}
   footstepClips:
+  - {fileID: 8300000, guid: 7bd8f4bdcf414fd2ac909d97660abb4f, type: 3}
   - {fileID: 8300000, guid: 69e769c9af54c4e42b31d710a8685e16, type: 3}
   - {fileID: 8300000, guid: c68123b39f853be4f81945d9c9e3251c, type: 3}
   - {fileID: 8300000, guid: 23da3fb2352cd334195f70fd7bba51d1, type: 3}

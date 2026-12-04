@@ -245,9 +245,9 @@ public class PlayerInteractor : MonoBehaviour
         }
 
         carriedDishes.Add(dish);
+        dirtyBowls += dish.BowlCount;
         if (pickupSound != null && pickupAudioSource != null)
             pickupAudioSource.PlayOneShot(pickupSound, 0.7f);
-        dirtyBowls += dish.BowlCount;
         UpdateCarriedVisual();
         DishPicked?.Invoke(dish);
     }

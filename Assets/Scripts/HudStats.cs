@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Updates the editable gameplay HUD and level-specific shift details.</summary>
+/// <summary>Updates both authored HUD layouts and mode-specific shift counters.</summary>
 public sealed class HudStats : MonoBehaviour
 {
     [Header("Shift targets")]
@@ -31,17 +31,25 @@ public sealed class HudStats : MonoBehaviour
     private PlayerInteractor interactor;
     private GameObject hudRoot;
     private LevelConfigSO levelConfig;
+    private TMP_Text cleanCaption;
+    private TMP_Text payCaption;
+    private TMP_Text timerCaption;
+    private TMP_Text brokenCaption;
 
     public void Configure(LevelConfigSO config)
     {
-        levelConfig = config;
-        if (GameManager.Instance != null) RefreshValues();
+        if (config != null) levelConfig = config;
+        RefreshValues();
     }
 
     private void Awake()
     {
         Transform hud = transform.Find("HUD");
         hudRoot = hud != null ? hud.gameObject : null;
+        cleanCaption = transform.Find("HUD/CleanProgress/CleanCaption")?.GetComponent<TMP_Text>();
+        payCaption = transform.Find("HUD/CurrentPay/PayCaption")?.GetComponent<TMP_Text>();
+        timerCaption = transform.Find("HUD/ShiftStatus/TimerLabel")?.GetComponent<TMP_Text>();
+        brokenCaption = transform.Find("HUD/ShiftStatus/BrokenLabel")?.GetComponent<TMP_Text>();
         CountDownTime.ConfigureFillImage(timerFill);
         CountDownTime.ConfigureFillImage(staminaFill);
         if (shiftTimer == null) shiftTimer = FindFirstObjectByType<CountDownTime>();
@@ -74,12 +82,15 @@ public sealed class HudStats : MonoBehaviour
     {
         if (hudRoot != null) hudRoot.SetActive(Time.timeScale > 0f);
 
-        if (player != null && staminaFill != null)
+        if (player != null)
         {
             float ratio = Mathf.Clamp01(player.StaminaRatio);
-            staminaFill.fillAmount = ratio;
-            staminaFill.color = ratio <= 0.2f ? new Color32(222, 75, 58, 255) :
-                ratio <= 0.4f ? new Color32(238, 166, 51, 255) : new Color32(69, 157, 92, 255);
+            if (staminaFill != null)
+            {
+                staminaFill.fillAmount = ratio;
+                staminaFill.color = ratio <= 0.2f ? new Color32(222, 75, 58, 255) :
+                    ratio <= 0.4f ? new Color32(238, 166, 51, 255) : new Color32(69, 157, 92, 255);
+            }
             if (staminaText != null) staminaText.text = $"THỂ LỰC   {Mathf.CeilToInt(ratio * 100f)}%";
         }
 
@@ -106,28 +117,40 @@ public sealed class HudStats : MonoBehaviour
 
     private void RefreshValues()
     {
-        var manager = GameManager.Instance;
-        if (manager == null) return;
-        LevelConfigSO activeLevel = levelConfig != null ? levelConfig : GameSessionState.CurrentLevel;
-        bool isRushHour = activeLevel != null && activeLevel.mode == ShiftMode.RushHour;
+        GameManager game = GameManager.Instance;
+        if (game == null) return;
+        LevelConfigSO level = levelConfig != null ? levelConfig : GameSessionState.CurrentLevel;
+        bool rush = level != null && level.mode == ShiftMode.RushHour;
+        bool hell = level != null && level.mode == ShiftMode.Hell;
+        int quota = level != null ? level.requiredCleanBowls : requiredCleanBowls;
+        int mistakeLimit = level != null ? level.allowedMistakes : allowedBrokenBowls;
+
         if (moneyText != null)
-            moneyText.text = isRushHour ? $"{manager.Money}/{activeLevel.targetWinMoney} xu" : $"{manager.Money:N0} đ";
-        if (needWashingText != null) needWashingText.text = $"BÁT CẦN RỬA: {manager.BowlsToWash}";
+            moneyText.text = rush ? $"{game.Money}/{level.targetWinMoney} xu" : $"{game.Money:N0} đ";
+        if (needWashingText != null) needWashingText.text = $"BÁT CẦN RỬA: {game.BowlsToWash}";
         if (brokenBowlText != null)
-            brokenBowlText.text = activeLevel != null && activeLevel.mode == ShiftMode.Hell
-                ? $"Vỡ: {manager.BrokenBowls}/{activeLevel.allowedMistakes}"
-                : $"{manager.TotalMistakes}/{allowedBrokenBowls}";
+            brokenBowlText.text = $"{(hell ? game.BrokenBowls : game.TotalMistakes)}/{mistakeLimit}";
+        if (brokenCaption != null)
+            brokenCaption.text = hell ? "ĐÃ VỠ" : $"LỖI ({game.RejectedBowls} hỏng, {game.BrokenBowls} vỡ)";
         if (cleanProgressText != null)
-            cleanProgressText.text = $"BÁT SẠCH: {manager.DeliveredBowls}/{requiredCleanBowls}";
+            cleanProgressText.text = rush ? $"ĐÃ GIAO: {game.DeliveredBowls}" : $"ĐÃ GIAO: {game.DeliveredBowls}/{quota}";
         if (deliveryText != null)
-            deliveryText.text = $"Chờ giao: {manager.PendingDelivery} | Đã giao: {manager.DeliveredBowls}";
-        if (activeLevel != null && activeLevel.mode == ShiftMode.Hell && deliveryText != null)
-            deliveryText.text = $"Đã giao: {manager.DeliveredBowls}/{activeLevel.requiredCleanBowls} | Chờ giao: {manager.PendingDelivery}";
+            deliveryText.text = $"Chờ giao: {game.PendingDelivery} | Đã giao: {game.DeliveredBowls}";
+        if (hell && deliveryText != null)
+            deliveryText.text = $"Đã giao: {game.DeliveredBowls}/{quota} | Chờ giao: {game.PendingDelivery}";
+        if (cleanCaption != null)
+            cleanCaption.text = $"Sạch {game.CleanBowls} · Chờ {game.PendingDelivery} · Bẩn {game.BowlsToWash}";
+
+        bool bonusActive = rush && game.BonusPerBowl > 0;
         if (rushBonusBanner != null)
         {
-            bool showBonus = isRushHour && manager.BonusPerBowl > 0;
-            rushBonusBanner.gameObject.SetActive(showBonus);
-            if (showBonus) rushBonusBanner.text = $"GIỜ VÀNG: +{manager.BonusPerBowl} XU/BÁT!";
+            rushBonusBanner.gameObject.SetActive(bonusActive);
+            if (bonusActive) rushBonusBanner.text = $"GIỜ VÀNG +{game.BonusPerBowl} XU/BÁT";
         }
+        if (payCaption != null)
+            payCaption.text = bonusActive ? $"GIỜ VÀNG +{game.BonusPerBowl} XU/BÁT" : "TIỀN CÔNG";
+        if (timerCaption != null)
+            timerCaption.text = level != null && level.useRushTimerSkin && !string.IsNullOrEmpty(level.timerBadgeText)
+                ? level.timerBadgeText : "THỜI GIAN";
     }
 }

@@ -1,17 +1,23 @@
-﻿using TMPro;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>Owns shift time, timer HUD state, and low-time feedback.</summary>
 public class CountDownTime : MonoBehaviour
 {
     private static Sprite solidFillSprite;
+
     [Header("Timer Settings")]
     public float totalTime = 120f;
+    [SerializeField, Range(0f, 1f)] private float warningThreshold = 0.3f;
     private float timeRemaining;
+    private ShiftWarningBorder warning;
+    private bool inWarning;
+    private float warningStarted;
 
     [Header("UI")]
     public Image timerFill;
-    public TMP_Text timerText;
+    [SerializeField] private TMP_Text timerText;
     [SerializeField] private TMP_Text rushHourBadge;
 
     [Header("Timer Colors")]
@@ -34,33 +40,16 @@ public class CountDownTime : MonoBehaviour
         if (timerText != null) baseTimerScale = timerText.rectTransform.localScale;
     }
 
-    internal static void ConfigureFillImage(Image image)
-    {
-        if (image == null) return;
-        if (solidFillSprite == null)
-        {
-            solidFillSprite = Sprite.Create(Texture2D.whiteTexture,
-                new Rect(0f, 0f, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height),
-                new Vector2(0.5f, 0.5f), 100f);
-            solidFillSprite.name = "Runtime HUD Fill Sprite";
-            solidFillSprite.hideFlags = HideFlags.HideAndDontSave;
-        }
-
-        image.sprite = solidFillSprite;
-        image.type = Image.Type.Filled;
-        image.fillMethod = Image.FillMethod.Horizontal;
-        image.fillOrigin = (int)Image.OriginHorizontal.Left;
-        image.raycastTarget = false;
-    }
-
     public void Configure(LevelConfigSO config)
     {
         if (config == null) return;
         totalTime = Mathf.Max(1f, config.durationSeconds);
         timeRemaining = totalTime;
+        isRunning = true;
+        ClearWarning();
         useRushPulse = config.useRushTimerSkin;
 
-        if (config.useRushTimerSkin)
+        if (useRushPulse)
         {
             normalColor = new Color32(255, 138, 0, 255);
             warningColor = new Color32(255, 61, 0, 255);
@@ -69,51 +58,98 @@ public class CountDownTime : MonoBehaviour
 
         if (rushHourBadge != null)
         {
-            bool showBadge = config.useRushTimerSkin && !string.IsNullOrEmpty(config.timerBadgeText);
+            bool showBadge = useRushPulse && !string.IsNullOrEmpty(config.timerBadgeText);
             rushHourBadge.text = showBadge ? config.timerBadgeText : string.Empty;
-            if (rushHourBadge.transform.parent != null && rushHourBadge.transform.parent.name == "RushHourBadge")
-                rushHourBadge.transform.parent.gameObject.SetActive(showBadge);
-            else
-                rushHourBadge.gameObject.SetActive(showBadge);
+            Transform parent = rushHourBadge.transform.parent;
+            if (parent != null && parent.name == "RushHourBadge") parent.gameObject.SetActive(showBadge);
+            else rushHourBadge.gameObject.SetActive(showBadge);
         }
-
         UpdateTimerUI();
     }
 
-    /// <summary>Keeps the clock at full time until Release. Call before Start (e.g. from another Awake).</summary>
-    public void Hold() { held = true; }
+    /// <summary>Keeps the clock at full time until Release.</summary>
+    public void Hold() => held = true;
+    public void Release() => held = false;
 
-    public void Release() { held = false; }
-
-    void Start()
+    public void AddTime(float seconds)
     {
+        if (!isRunning || seconds <= 0f || timeRemaining <= 0f) return;
+        timeRemaining = Mathf.Min(totalTime, timeRemaining + seconds);
+        if (timeRemaining > totalTime * warningThreshold) ClearWarning();
         UpdateTimerUI();
     }
 
-    void Update()
+    private void LateUpdate()
     {
-        if (!isRunning || held)
-            return;
-
-        if (timeRemaining > 0)
+        if (timeRemaining <= 0f || timeRemaining > totalTime * warningThreshold ||
+            (GameManager.Instance != null && GameManager.Instance.ShiftEnded))
         {
-            timeRemaining -= Time.deltaTime;
-
-            timeRemaining = Mathf.Max(0, timeRemaining);
-
-            UpdateTimerUI();
+            ClearWarning();
+            return;
         }
+        if (held || Time.timeScale <= 0f)
+        {
+            if (warning != null) warning.gameObject.SetActive(false);
+            return;
+        }
+        if (!inWarning)
+        {
+            if (warning == null) warning = ShiftWarningBorder.Create(transform);
+            warningStarted = Time.time;
+            inWarning = warning != null;
+        }
+        if (warning != null)
+        {
+            warning.gameObject.SetActive(true);
+            warning.Display(Time.time - warningStarted, timeRemaining, timerFill);
+        }
+    }
+
+    private void ClearWarning()
+    {
+        if (warning != null) warning.gameObject.SetActive(false);
+        inWarning = false;
+    }
+
+    private void OnDisable() => ClearWarning();
+
+    internal static void ConfigureFillImage(Image image)
+    {
+        if (image == null) return;
+        if (image.sprite == null)
+        {
+            if (solidFillSprite == null)
+            {
+                Texture2D white = Texture2D.whiteTexture;
+                solidFillSprite = Sprite.Create(white, new Rect(0, 0, white.width, white.height),
+                    new Vector2(0.5f, 0.5f), 100f);
+                solidFillSprite.name = "Runtime HUD Fill Sprite";
+                solidFillSprite.hideFlags = HideFlags.HideAndDontSave;
+            }
+            image.sprite = solidFillSprite;
+        }
+        image.type = Image.Type.Filled;
+        image.fillMethod = Image.FillMethod.Horizontal;
+        image.fillOrigin = (int)Image.OriginHorizontal.Left;
+        image.raycastTarget = false;
+    }
+
+    private void Update()
+    {
+        if (!isRunning || held || Time.timeScale <= 0f) return;
+        timeRemaining = Mathf.Max(0f, timeRemaining - Time.deltaTime);
+        UpdateTimerUI();
         if (timeRemaining <= 0f)
         {
             isRunning = false;
+            ClearWarning();
             GameOver();
         }
     }
 
-    void UpdateTimerUI()
+    private void UpdateTimerUI()
     {
         float progress = totalTime > 0f ? Mathf.Clamp01(timeRemaining / totalTime) : 0f;
-
         if (timerFill != null)
         {
             timerFill.fillAmount = progress;
@@ -122,23 +158,15 @@ public class CountDownTime : MonoBehaviour
         }
         if (timerText != null)
         {
-            if (useRushPulse && progress <= 0.2f && timeRemaining > 0f)
-            {
-                float pulse = 1f + 0.06f * (0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 4f));
-                timerText.rectTransform.localScale = baseTimerScale * pulse;
-            }
-            else timerText.rectTransform.localScale = baseTimerScale;
+            int seconds = Mathf.CeilToInt(Mathf.Max(0f, timeRemaining));
+            timerText.text = $"{seconds / 60:00}:{seconds % 60:00}";
+            float pulse = useRushPulse && progress <= 0.2f && timeRemaining > 0f
+                ? 1f + 0.06f * (0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 4f)) : 1f;
+            timerText.rectTransform.localScale = baseTimerScale * pulse;
         }
-
-        // Hiển thị phút và giây
-        int minutes = Mathf.FloorToInt(timeRemaining / 60);
-        int seconds = Mathf.FloorToInt(timeRemaining % 60);
-
-        if (timerText != null)
-            timerText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
     }
 
-    void GameOver()
+    private void GameOver()
     {
         if (timerText != null) timerText.text = "00:00";
         Finished?.Invoke();

@@ -55,3 +55,7 @@ MonoBehaviour:
   bgmTrack: {fileID: 11400000, guid: c3d6d8c3bf3ab7e4096bb897f172aa2a, type: 2}
   ambientBedClip: {fileID: 0}
   enableRushAmbience: 0
+  chefHelpEnabled: 1
+  carryingStaminaMultiplier: 1
+  hellInitialBowls: {x: 18, y: 20}
+  hellWarningClip: {fileID: 0}

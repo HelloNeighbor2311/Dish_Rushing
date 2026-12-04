@@ -21,8 +21,9 @@ public sealed class ChefHelpHud : MonoBehaviour
             if (icon == null) icon = slot.GetComponentsInChildren<Image>(true)
                 .FirstOrDefault(image => image != slot.targetGraphic);
             if (quantity == null) quantity = slot.GetComponentInChildren<TMP_Text>(true);
-            slot.onClick.RemoveListener(UseDrink);
-            slot.onClick.AddListener(UseDrink);
+            bool alreadyBound = Enumerable.Range(0, slot.onClick.GetPersistentEventCount()).Any(i =>
+                slot.onClick.GetPersistentTarget(i) == this && slot.onClick.GetPersistentMethodName(i) == nameof(UseDrink));
+            if (!alreadyBound) slot.onClick.AddListener(UseDrink);
         }
     }
 

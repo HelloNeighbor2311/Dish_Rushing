@@ -245,6 +245,7 @@ public sealed class GameOverUI : MonoBehaviour
             resultAudio.playOnAwake = false;
             resultAudio.spatialBlend = 0f;
             resultAudio.ignoreListenerPause = true;
+            resultAudio.outputAudioMixerGroup = SettingsMenuController.SFXOutputGroup;
         }
 
         if (winClip == null)
