@@ -12,6 +12,7 @@ public class PlayerInteractor : MonoBehaviour
     [SerializeField] private Vector3 promptOffset = new Vector3(0f, 1f, 0f);
     [SerializeField] private float interactRadius = 1.2f;
     [SerializeField] private int maxCarriedBowls = 10;
+    [SerializeField] private AudioClip pickupSound;
     [SerializeField] private List<Sprite> BowlSpritesList;
     [SerializeField] private List<Sprite> cleanBowlSpritesList;
 
@@ -32,6 +33,7 @@ public class PlayerInteractor : MonoBehaviour
     private InputAction collectAction;
     private InteractPrompt prompt;
     private Player movement;
+    private AudioSource pickupAudioSource;
 
     /// <summary>Raised after a dish stack was actually added to the player's hands.</summary>
     public event Action<DishPickup> DishPicked;
@@ -50,6 +52,9 @@ public class PlayerInteractor : MonoBehaviour
     {
         feetCollider = GetComponent<CircleCollider2D>();
         movement = GetComponent<Player>();
+        pickupAudioSource = gameObject.AddComponent<AudioSource>();
+        pickupAudioSource.playOnAwake = false;
+        pickupAudioSource.spatialBlend = 0f;
         if (interactableLayer.value == 0)
             interactableLayer = LayerMask.GetMask("Interactable");
         var playerInput = GetComponent<PlayerInput>();
@@ -81,6 +86,8 @@ public class PlayerInteractor : MonoBehaviour
     }
     private void Start()
     {
+        if (SettingsMenuController.SFXOutputGroup != null)
+            pickupAudioSource.outputAudioMixerGroup = SettingsMenuController.SFXOutputGroup;
         if (GameInput.instance != null) GameInput.instance.InteractPressed += OnInteractPressed;
     }
 
@@ -239,6 +246,8 @@ public class PlayerInteractor : MonoBehaviour
 
         carriedDishes.Add(dish);
         dirtyBowls += dish.BowlCount;
+        if (pickupSound != null && pickupAudioSource != null)
+            pickupAudioSource.PlayOneShot(pickupSound, 0.7f);
         UpdateCarriedVisual();
         DishPicked?.Invoke(dish);
     }

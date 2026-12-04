@@ -24,6 +24,7 @@ public class Player : MonoBehaviour
         carryingStaminaMultiplier = config != null ? Mathf.Max(0.1f, config.carryingStaminaMultiplier) : 1f;
     }
     public float StaminaRatio => stamina / Mathf.Max(1f, maxStamina);
+    public bool IsMoving => rb != null && rb.linearVelocity.sqrMagnitude > 0.01f;
     public bool CanLiftBowls => stamina > 0f && !exhausted;
     public bool IsStaminaLow => StaminaRatio <= 0.2f;
     

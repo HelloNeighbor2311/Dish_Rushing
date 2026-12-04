@@ -17,6 +17,7 @@ public class GameManager : MonoBehaviour
     public event Action onGamePause;
     public event Action onGameUnPause;
     public int Money { get; private set; }
+    public int CleanBowls { get; private set; }
     public int BowlsToWash { get; private set; }
     public int BrokenBowls { get; private set; }
     public int RejectedBowls { get; private set; }
@@ -71,7 +72,11 @@ public class GameManager : MonoBehaviour
     public int BowlWashed(bool clean)
     {
         int before = Money;
-        if (clean) PendingDelivery++;
+        if (clean)
+        {
+            CleanBowls++;
+            PendingDelivery++;
+        }
         else
         {
             RejectedBowls++;
@@ -130,6 +135,7 @@ public class GameManager : MonoBehaviour
         DeliveredBowls = 0;
         BrokenBowls = 0;
         RejectedBowls = 0;
+        CleanBowls = 0;
         BonusPerBowl = 0;
         Changed?.Invoke();
     }
