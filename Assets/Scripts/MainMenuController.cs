@@ -1,13 +1,14 @@
-﻿using TMPro;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class MainMenuController : MonoBehaviour
 {
     [SerializeField] private MusicTrackConfigSO menuTrack;
+    [SerializeField] private GameObject menuButtons;
+    [SerializeField] private GameObject shiftPopup;
+    [SerializeField] private Button playButton;
     [SerializeField] private Button rushHourButton;
-    [SerializeField] private TMP_Text rushHourLockLabel;
-
     [SerializeField] private Button hellButton;
     [SerializeField] private TMP_Text hellLockLabel;
 
@@ -16,53 +17,51 @@ public class MainMenuController : MonoBehaviour
         AudioManager.EnsureExists();
         if (AudioManager.Instance != null)
             AudioManager.Instance.EnterMenuAudio(menuTrack);
-
-        RefreshRushHourButton();
-        if (hellButton != null)
-        {
-            hellButton.interactable = GameSessionState.IsHellUnlocked;
-            hellButton.onClick.RemoveAllListeners();
-            hellButton.onClick.AddListener(StartHell);
-        }
-        if (hellLockLabel != null)
-        {
-            hellLockLabel.text = "Thắng Rush Hour để mở";
-            hellLockLabel.gameObject.SetActive(!GameSessionState.IsHellUnlocked);
-        }
-    }
-
-    private void RefreshRushHourButton()
-    {
-        if (rushHourButton == null) return;
-        bool unlocked = GameSessionState.IsRushHourUnlocked;
-        rushHourButton.interactable = unlocked;
-        rushHourButton.onClick.RemoveAllListeners();
-        rushHourButton.onClick.AddListener(StartRushHour);
-
-        if (rushHourLockLabel != null)
-        {
-            rushHourLockLabel.gameObject.SetActive(!unlocked);
-            if (!unlocked) rushHourLockLabel.text = "Thắng Ca Thường để mở";
-        }
     }
 
     public void StartGame()
     {
-        GameSessionState.SelectLevel(0);
-        SceneLoader.LoadScene(SceneLoader.SceneEnum.GamePlay);
+        if (!GameSessionState.IsRushHourUnlocked)
+        {
+            StartRegular();
+            return;
+        }
+
+        bool canPlayHell = GameSessionState.IsHellUnlocked;
+        hellButton.interactable = canPlayHell;
+        hellLockLabel.gameObject.SetActive(!canPlayHell);
+        menuButtons.SetActive(false);
+        shiftPopup.SetActive(true);
+        rushHourButton.Select();
+    }
+
+    public void CloseShiftPopup()
+    {
+        shiftPopup.SetActive(false);
+        menuButtons.SetActive(true);
+        playButton.Select();
+    }
+
+    public void StartRegular()
+    {
+        LoadShift(0);
     }
 
     public void StartRushHour()
     {
-        if (!GameSessionState.IsRushHourUnlocked) return;
-        GameSessionState.SelectLevel(1);
-        SceneLoader.LoadScene(SceneLoader.SceneEnum.GamePlay);
+        if (GameSessionState.IsRushHourUnlocked)
+            LoadShift(1);
     }
 
     public void StartHell()
     {
-        if (!GameSessionState.IsHellUnlocked) return;
-        GameSessionState.SelectLevel(2);
+        if (GameSessionState.IsRushHourUnlocked && GameSessionState.IsHellUnlocked)
+            LoadShift(2);
+    }
+
+    private static void LoadShift(int index)
+    {
+        GameSessionState.SelectLevel(index);
         SceneLoader.LoadScene(SceneLoader.SceneEnum.GamePlay);
     }
 

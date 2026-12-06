@@ -770,58 +770,8 @@ public static class RushHourProductionSetup
         }
         if (menuCtrl != null)
         {
-            GameObject playBtnGo = GameObject.Find("PlayButton");
-            Button rushBtn = null;
-            TMP_Text lockLabel = null;
-
-            Transform canvasTr = playBtnGo != null ? playBtnGo.transform.parent : null;
-            Transform existingRush = canvasTr != null ? canvasTr.Find("RushHourButton") : null;
-            if (existingRush == null && playBtnGo != null)
-            {
-                GameObject rushGo = Object.Instantiate(playBtnGo, canvasTr);
-                rushGo.name = "RushHourButton";
-                var playRect = playBtnGo.GetComponent<RectTransform>();
-                var rushRect = rushGo.GetComponent<RectTransform>();
-                rushRect.anchoredPosition = playRect.anchoredPosition + new Vector2(240f, 0f);
-
-                rushBtn = rushGo.GetComponent<Button>();
-                while (rushBtn.onClick.GetPersistentEventCount() > 0)
-                    UnityEventTools.RemovePersistentListener(rushBtn.onClick, 0);
-
-                var btnText = rushGo.GetComponentInChildren<TMP_Text>(true);
-                if (btnText != null)
-                {
-                    btnText.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-                    btnText.text = "Giờ Cao Điểm";
-                }
-
-                var lockGo = new GameObject("RushHourLockLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
-                var lockRect = lockGo.GetComponent<RectTransform>();
-                lockRect.SetParent(rushRect, false);
-                lockRect.anchorMin = new Vector2(0f, 0f);
-                lockRect.anchorMax = new Vector2(1f, 0f);
-                lockRect.pivot = new Vector2(0.5f, 1f);
-                lockRect.anchoredPosition = new Vector2(0f, -6f);
-                lockRect.sizeDelta = new Vector2(0f, 24f);
-                lockLabel = lockGo.GetComponent<TextMeshProUGUI>();
-                lockLabel.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-                lockLabel.fontSize = 15f;
-                lockLabel.alignment = TextAlignmentOptions.Center;
-                lockLabel.color = new Color32(255, 224, 130, 255);
-                lockLabel.text = "Thắng Ca Thường để mở";
-                lockLabel.raycastTarget = false;
-            }
-            else if (existingRush != null)
-            {
-                rushBtn = existingRush.GetComponent<Button>();
-                Transform lt = existingRush.Find("RushHourLockLabel");
-                if (lt != null) lockLabel = lt.GetComponent<TMP_Text>();
-            }
-
             var mcSo = new SerializedObject(menuCtrl);
             mcSo.FindProperty("menuTrack").objectReferenceValue = menuTrack;
-            if (rushBtn != null) mcSo.FindProperty("rushHourButton").objectReferenceValue = rushBtn;
-            if (lockLabel != null) mcSo.FindProperty("rushHourLockLabel").objectReferenceValue = lockLabel;
             mcSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
