@@ -10,6 +10,8 @@ public class Dishwasher : MonoBehaviour, IInteractable
 
     private const int CleanCapacity = 4;
     private const int SoapPerDose = 2;
+    public const double SoapPourDuration = 0.64;
+    private double soapPourStartedAt = double.NegativeInfinity;
     private readonly List<BowlQuality> waiting = new List<BowlQuality>(CleanCapacity);
 
     private readonly System.Random random = new System.Random();
@@ -20,6 +22,7 @@ public class Dishwasher : MonoBehaviour, IInteractable
     public int WaitingBowls => waiting.Count;
     public bool IsOutputFull => WaitingBowls >= CleanCapacity;
     public int SoapLeft { get; private set; }
+    public float SoapPourProgress => Mathf.Clamp01((float)((Time.realtimeSinceStartupAsDouble - soapPourStartedAt) / SoapPourDuration));
 
     /// <summary>Dirt of the bowl being scrubbed; kept while the screen is closed. Null when empty.</summary>
     public DirtMask CurrentMask => CurrentBowl?.Mask;
@@ -80,6 +83,7 @@ public class Dishwasher : MonoBehaviour, IInteractable
     public bool AddSoapDose()
     {
         if (CurrentBowl == null || SoapLeft > 0 || IsOutputFull) return false;
+        soapPourStartedAt = Time.realtimeSinceStartupAsDouble;
         SoapLeft = SoapPerDose;
         return true;
     }
@@ -87,7 +91,7 @@ public class Dishwasher : MonoBehaviour, IInteractable
     public bool Scrub(Vector2 point, float radius, int strength, float spacing, bool startStroke)
     {
         var bowl = CurrentBowl;
-        if (bowl == null || IsOutputFull) return false;
+        if (bowl == null || IsOutputFull || SoapPourProgress < 1f) return false;
         bool applySoap = !bowl.HasSoap && SoapLeft > 0;
         bool changed = bowl.Scrub(point, radius, strength, spacing, startStroke, applySoap);
         if (changed && applySoap) SoapLeft--;
@@ -97,7 +101,7 @@ public class Dishwasher : MonoBehaviour, IInteractable
     public WashOutcome SubmitCurrentBowl(out int moneyChange)
     {
         moneyChange = 0;
-        if (CurrentBowl == null || (GameManager.Instance != null && !GameManager.Instance.CanPlay))
+        if (CurrentBowl == null || SoapPourProgress < 1f || (GameManager.Instance != null && !GameManager.Instance.CanPlay))
             return WashOutcome.None;
         if (IsOutputFull) return WashOutcome.OutputFull;
 

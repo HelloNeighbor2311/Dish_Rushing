@@ -106,6 +106,7 @@ public static class RushHourProductionSetup
         ConfigureAudioFile("Assets/Sounds/SFX/sfx_beat_splash_01.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.PCM, 1f);
         ConfigureAudioFile("Assets/Sounds/SFX/sfx_beat_splash_02.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.PCM, 1f);
         ConfigureAudioFile("Assets/Sounds/SFX/sfx_perfect_rinse.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.PCM, 1f);
+        ConfigureAudioFile("Assets/Sounds/SFX/sfx_soap_pour.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.PCM, 1f);
         ConfigureAudioFile("Assets/Sounds/SFX/sfx_scrub_foam_loop.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.ADPCM, 1f);
         ConfigureAudioFile("Assets/Sounds/SFX/sfx_rush_bell.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.ADPCM, 1f);
     }
@@ -484,6 +485,7 @@ public static class RushHourProductionSetup
             splashArr.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_beat_splash_01.wav");
             splashArr.GetArrayElementAtIndex(1).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_beat_splash_02.wav");
             vfxSo.FindProperty("perfectRinseClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_perfect_rinse.wav");
+            vfxSo.FindProperty("soapPourClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_soap_pour.wav");
             vfxSo.FindProperty("scrubFoamLoopClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_scrub_foam_loop.wav");
             vfxSo.ApplyModifiedPropertiesWithoutUndo();
 
