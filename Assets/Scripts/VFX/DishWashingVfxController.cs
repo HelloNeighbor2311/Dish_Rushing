@@ -23,6 +23,7 @@ public sealed class DishWashingVfxController : MonoBehaviour
     [SerializeField] private AudioClip[] beatSplashClips;
     [SerializeField] private AudioClip perfectRinseClip;
     [SerializeField] private AudioClip scrubFoamLoopClip;
+    [SerializeField] private AudioClip soapPourClip;
 
     private Coroutine beatRingRoutine;
     private Coroutine beatPopupRoutine;
@@ -67,6 +68,11 @@ public sealed class DishWashingVfxController : MonoBehaviour
             AudioClip clip = beatSplashClips[Random.Range(0, beatSplashClips.Length)];
             AudioManager.Instance.PlaySfx(clip, 0.55f, 0.95f, 1.08f);
         }
+    }
+
+    public void PlaySoapPour()
+    {
+        AudioManager.Instance?.PlaySfx(soapPourClip, 0.65f);
     }
 
     public void PlayPerfectRinse()

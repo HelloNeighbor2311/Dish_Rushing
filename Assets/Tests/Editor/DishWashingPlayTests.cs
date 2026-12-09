@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -63,6 +64,100 @@ public class DishWashingPlayTests
     }
 
     [UnityTest]
+    public IEnumerator WaterFlowsOnlyWhileRinsing()
+    {
+        GiveDirtyStack(1);
+        station.Interact(player);
+        var view = Object.FindFirstObjectByType<DishWashingView>();
+        var water = view.transform.Find("Screen/Dirt/WaterFlow").GetComponent<UnityEngine.UI.RawImage>();
+        Assert.That(water.enabled, Is.False);
+        Assert.That(water.texture, Is.Not.Null);
+        Assert.That(water.raycastTarget, Is.False);
+
+        var updateMode = InputSystem.settings.updateMode;
+        var inputRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
+        InputSystem.settings.updateMode = InputSettings.UpdateMode.ProcessEventsManually;
+        InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        var mouse = InputSystem.AddDevice<Mouse>();
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        try
+        {
+            Canvas.ForceUpdateCanvases();
+            Vector2 center = RectTransformUtility.WorldToScreenPoint(null, water.transform.parent.position);
+            var tick = typeof(DishWashingView).GetMethod("Update", PrivateInstance);
+            // Drive each input sample and the view together, independent of Editor window focus.
+            view.enabled = false;
+            void Sample(MouseButton? button, bool addSoap = false)
+            {
+                var state = new MouseState { position = center };
+                if (button.HasValue) state = state.WithButton(button.Value);
+                InputSystem.QueueStateEvent(mouse, state);
+                InputSystem.QueueStateEvent(keyboard, addSoap ? new KeyboardState(Key.Q) : new KeyboardState());
+                InputSystem.Update();
+                mouse.MakeCurrent();
+                keyboard.MakeCurrent();
+                tick.Invoke(view, null);
+            }
+
+            Sample(null);
+            yield return null;
+            Sample(null, addSoap: true);
+            Assert.That(station.SoapLeft, Is.Positive, "Q adds a dose of soap.");
+            Assert.That(water.enabled, Is.False, "Adding soap must leave the tap off.");
+            var pour = view.transform.Find("Screen/Dirt/SoapPour").GetComponent<UnityEngine.UI.RawImage>();
+            Assert.That(pour.enabled, Is.True);
+            Assert.That(pour.texture, Is.Not.Null);
+            Assert.That(Dishwasher.SoapPourDuration, Is.GreaterThanOrEqualTo(0.5));
+            Rect openingFrame = pour.uvRect;
+            Sample(MouseButton.Left);
+            Assert.That(view.transform.Find("Screen/Dirt/Sponge").gameObject.activeSelf, Is.False);
+            Assert.That(station.Scrub(Vector2.one * 64, 128, 255, 3, true), Is.False);
+            Assert.That(station.AddSoapDose(), Is.False);
+            Assert.That(station.SubmitCurrentBowl(out _), Is.EqualTo(WashOutcome.None));
+
+            // Reopening the view uses the station's original clock.
+            view.Hide();
+            view.Show(station);
+            var started = typeof(Dishwasher).GetField("soapPourStartedAt", PrivateInstance);
+            started.SetValue(station, Time.realtimeSinceStartupAsDouble - 0.45);
+            Sample(MouseButton.Right);
+            Assert.That(pour.enabled, Is.True);
+            Assert.That(pour.uvRect, Is.Not.EqualTo(openingFrame));
+            Assert.That(water.enabled, Is.False);
+            started.SetValue(station, Time.realtimeSinceStartupAsDouble - Dishwasher.SoapPourDuration);
+            Sample(MouseButton.Right);
+            Assert.That(pour.enabled, Is.False);
+            Assert.That(water.enabled, Is.True);
+
+            Sample(MouseButton.Left);
+            Assert.That(view.transform.Find("Screen/Dirt/Sponge").gameObject.activeSelf, Is.True);
+            Assert.That(water.enabled, Is.False, "Scrubbing must leave the tap off.");
+
+            yield return null;
+            Sample(MouseButton.Right);
+            Assert.That(water.enabled, Is.True, "Rinsing starts the flow.");
+            Rect first = water.uvRect;
+            typeof(DishWashingView).GetField("waterStartedAt", PrivateInstance)
+                .SetValue(view, Time.unscaledTimeAsDouble - 0.1);
+            yield return null;
+            Sample(MouseButton.Right);
+            Assert.That(water.uvRect, Is.Not.EqualTo(first), "Holding the tap must advance frames.");
+
+            Sample(MouseButton.Left);
+            Assert.That(water.enabled, Is.False, "Releasing the tap stops the flow even while scrubbing.");
+        }
+        finally
+        {
+            view.enabled = true;
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.RemoveDevice(mouse);
+            InputSystem.settings.updateMode = updateMode;
+            InputSystem.settings.editorInputBehaviorInPlayMode = inputRouting;
+            DishWashingMode.CloseCurrent();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator WasherPreservesTheCurrentBowlAndDeliveryPaysAtShelf()
     {
         var actions = player.GetComponent<PlayerInput>().actions;
@@ -96,7 +191,11 @@ public class DishWashingPlayTests
 
         for (int i = 0; i < 4; i++)
         {
-            if (i % 2 == 0) Assert.That(station.AddSoapDose(), Is.True);
+            if (i % 2 == 0)
+            {
+                Assert.That(station.AddSoapDose(), Is.True);
+                while (station.SoapPourProgress < 1f) yield return null;
+            }
             Assert.That(station.SoapLeft, Is.EqualTo(i % 2 == 0 ? 2 : 1));
             ScrubAndRinse(i % 2 == 0 ? 1.21 : 1.10);
             Assert.That(station.SoapLeft, Is.EqualTo(i % 2 == 0 ? 1 : 0));

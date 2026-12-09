@@ -106,6 +106,7 @@ public static class RushHourProductionSetup
         ConfigureAudioFile("Assets/Sounds/SFX/sfx_beat_splash_01.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.PCM, 1f);
         ConfigureAudioFile("Assets/Sounds/SFX/sfx_beat_splash_02.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.PCM, 1f);
         ConfigureAudioFile("Assets/Sounds/SFX/sfx_perfect_rinse.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.PCM, 1f);
+        ConfigureAudioFile("Assets/Sounds/SFX/sfx_soap_pour.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.PCM, 1f);
         ConfigureAudioFile("Assets/Sounds/SFX/sfx_scrub_foam_loop.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.ADPCM, 1f);
         ConfigureAudioFile("Assets/Sounds/SFX/sfx_rush_bell.wav", true, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.ADPCM, 1f);
     }
@@ -484,6 +485,7 @@ public static class RushHourProductionSetup
             splashArr.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_beat_splash_01.wav");
             splashArr.GetArrayElementAtIndex(1).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_beat_splash_02.wav");
             vfxSo.FindProperty("perfectRinseClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_perfect_rinse.wav");
+            vfxSo.FindProperty("soapPourClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_soap_pour.wav");
             vfxSo.FindProperty("scrubFoamLoopClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/sfx_scrub_foam_loop.wav");
             vfxSo.ApplyModifiedPropertiesWithoutUndo();
 
@@ -770,58 +772,8 @@ public static class RushHourProductionSetup
         }
         if (menuCtrl != null)
         {
-            GameObject playBtnGo = GameObject.Find("PlayButton");
-            Button rushBtn = null;
-            TMP_Text lockLabel = null;
-
-            Transform canvasTr = playBtnGo != null ? playBtnGo.transform.parent : null;
-            Transform existingRush = canvasTr != null ? canvasTr.Find("RushHourButton") : null;
-            if (existingRush == null && playBtnGo != null)
-            {
-                GameObject rushGo = Object.Instantiate(playBtnGo, canvasTr);
-                rushGo.name = "RushHourButton";
-                var playRect = playBtnGo.GetComponent<RectTransform>();
-                var rushRect = rushGo.GetComponent<RectTransform>();
-                rushRect.anchoredPosition = playRect.anchoredPosition + new Vector2(240f, 0f);
-
-                rushBtn = rushGo.GetComponent<Button>();
-                while (rushBtn.onClick.GetPersistentEventCount() > 0)
-                    UnityEventTools.RemovePersistentListener(rushBtn.onClick, 0);
-
-                var btnText = rushGo.GetComponentInChildren<TMP_Text>(true);
-                if (btnText != null)
-                {
-                    btnText.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-                    btnText.text = "Giờ Cao Điểm";
-                }
-
-                var lockGo = new GameObject("RushHourLockLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
-                var lockRect = lockGo.GetComponent<RectTransform>();
-                lockRect.SetParent(rushRect, false);
-                lockRect.anchorMin = new Vector2(0f, 0f);
-                lockRect.anchorMax = new Vector2(1f, 0f);
-                lockRect.pivot = new Vector2(0.5f, 1f);
-                lockRect.anchoredPosition = new Vector2(0f, -6f);
-                lockRect.sizeDelta = new Vector2(0f, 24f);
-                lockLabel = lockGo.GetComponent<TextMeshProUGUI>();
-                lockLabel.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-                lockLabel.fontSize = 15f;
-                lockLabel.alignment = TextAlignmentOptions.Center;
-                lockLabel.color = new Color32(255, 224, 130, 255);
-                lockLabel.text = "Thắng Ca Thường để mở";
-                lockLabel.raycastTarget = false;
-            }
-            else if (existingRush != null)
-            {
-                rushBtn = existingRush.GetComponent<Button>();
-                Transform lt = existingRush.Find("RushHourLockLabel");
-                if (lt != null) lockLabel = lt.GetComponent<TMP_Text>();
-            }
-
             var mcSo = new SerializedObject(menuCtrl);
             mcSo.FindProperty("menuTrack").objectReferenceValue = menuTrack;
-            if (rushBtn != null) mcSo.FindProperty("rushHourButton").objectReferenceValue = rushBtn;
-            if (lockLabel != null) mcSo.FindProperty("rushHourLockLabel").objectReferenceValue = lockLabel;
             mcSo.ApplyModifiedPropertiesWithoutUndo();
         }
 

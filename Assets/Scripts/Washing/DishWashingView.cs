@@ -13,6 +13,8 @@ public class DishWashingView : MonoBehaviour
     [SerializeField] private RawImage plateImage;
     [SerializeField] private RawImage dirtImage;
     [SerializeField] private RectTransform sponge;
+    [SerializeField] private RawImage waterOverlay;
+    [SerializeField] private RawImage soapPourOverlay;
     [SerializeField] private RectTransform progressFill;
     [SerializeField] private Image progressFillImage;
     [SerializeField] private TMP_Text counterText;
@@ -45,13 +47,14 @@ public class DishWashingView : MonoBehaviour
     private Color32[] dirtPixels;
     private RectTransform dirtRect;
     private bool stroking;
-    private bool hasScrubMousePosition;
-    private Vector2 previousMousePosition;
-    private Vector2 scrubMousePosition;
+    private double waterStartedAt;
     private double rinseStartedAt = -1;
     private bool rinseCuePlayed;
     private AudioSource rinseAudio;
     private AudioClip rinseCue;
+    private bool hasScrubMousePosition;
+    private Vector2 previousMousePosition;
+    private Vector2 scrubMousePosition;
     private int lastFinishFrame = -1;
     private float feedbackUntil;
     private float closeAt = -1f;
@@ -111,24 +114,69 @@ public class DishWashingView : MonoBehaviour
         }
 
         Keyboard keyboard = Keyboard.current;
-        if (shownMask == null || dishwasher.IsOutputFull) return;
-        if (GameManager.Instance != null && !GameManager.Instance.CanPlay) return;
+        if (shownMask == null || dishwasher.IsOutputFull ||
+            (GameManager.Instance != null && !GameManager.Instance.CanPlay))
+        {
+            SetWaterFlow(false);
+            return;
+        }
         if (keyboard != null && keyboard.qKey.wasPressedThisFrame && dishwasher.AddSoapDose())
         {
+            vfxController?.PlaySoapPour();
             RefreshCounter();
-            SetFeedback("Đã thêm xà phòng", true);
+            rinseStartedAt = -1;
+            stroking = false;
+            hasScrubMousePosition = false;
+            sponge.gameObject.SetActive(false);
+            SetWaterFlow(false);
+            RefreshRinse();
+            SetFeedback("Đang thêm nước rửa bát…", true);
         }
+
+        if (UpdateSoapPour()) return;
 
         UpdateRinse();
         if (rinseStartedAt < 0) Scrub();
+        SetWaterFlow(rinseStartedAt >= 0);
         if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame && rinseStartedAt < 0)
             FinishBowl();
+    }
+
+    private bool UpdateSoapPour()
+    {
+        float progress = dishwasher.SoapPourProgress;
+        bool pouring = progress < 1f;
+        soapPourOverlay.enabled = pouring;
+        if (pouring)
+            soapPourOverlay.uvRect = WashFrameRect((int)(progress * 8));
+        return pouring;
+    }
+
+    private void SetWaterFlow(bool active)
+    {
+        if (waterOverlay == null) return;
+        if (active && !waterOverlay.enabled)
+            waterStartedAt = Time.unscaledTimeAsDouble;
+        waterOverlay.enabled = active;
+        if (!active) return;
+
+        const float framesPerSecond = 12f;
+        int frame = (int)((Time.unscaledTimeAsDouble - waterStartedAt) * framesPerSecond) % 8;
+        waterOverlay.uvRect = WashFrameRect(frame);
+    }
+
+    // Both sheets read left to right, starting on the top row. UVs start at the bottom.
+    private static Rect WashFrameRect(int frame)
+    {
+        const int columns = 4, rows = 2;
+        return new Rect((frame % columns) / (float)columns,
+            1f - (1 + frame / columns) / (float)rows, 1f / columns, 1f / rows);
     }
 
     private void UpdateRinse()
     {
         Mouse mouse = Mouse.current;
-        if (mouse == null)
+        if (mouse == null || (rinseStartedAt >= 0 && !mouse.rightButton.isPressed && !mouse.rightButton.wasReleasedThisFrame))
         {
             rinseStartedAt = -1;
             RefreshRinse();
@@ -136,7 +184,7 @@ public class DishWashingView : MonoBehaviour
         }
 
         double now = Time.unscaledTimeAsDouble;
-        if (mouse.rightButton.wasPressedThisFrame)
+        if (rinseStartedAt < 0 && mouse.rightButton.isPressed)
         {
             rinseStartedAt = now;
             rinseCuePlayed = false;
@@ -309,6 +357,8 @@ public class DishWashingView : MonoBehaviour
     // Shows the dishwasher's current bowl, or the empty state when none is left.
     private void Refresh()
     {
+        SetWaterFlow(false);
+        UpdateSoapPour();
         shownMask = dishwasher.CurrentMask;
         rinseStartedAt = -1;
         stroking = false;
